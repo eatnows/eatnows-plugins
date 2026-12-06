@@ -5,10 +5,10 @@
 ## 사용
 
 ```bash
-npx github:<계정>/eatnows-plugins list                              # 목록
-npx github:<계정>/eatnows-plugins add <이름...>                      # 현재 폴더에 설치 (터미널이면 agent 선택 화면)
-npx github:<계정>/eatnows-plugins add <이름> --agent claude,codex    # 설치할 agent 만 지정
-npx github:<계정>/eatnows-plugins add <이름> --global                # 현재 폴더 대신 홈 디렉터리(~)에 같은 구조로 설치
+npx github:eatnows/eatnows-plugins list                              # 목록
+npx github:eatnows/eatnows-plugins add <이름...>                      # 현재 폴더에 설치 (터미널이면 agent 선택 화면)
+npx github:eatnows/eatnows-plugins add <이름> --agent claude,codex    # 설치할 agent 만 지정
+npx github:eatnows/eatnows-plugins add <이름> --global                # 현재 폴더 대신 홈 디렉터리(~)에 같은 구조로 설치
 ```
 
 - `--agent` 를 주지 않고 터미널에서 실행하면 설치할 agent 를 고르는 화면이 뜬다(↑↓ 이동 · space 선택 · `a` 전체 · enter 확인, 기본은 전체 선택). 터미널이 아니면(파이프 · CI) 전체에 설치한다. codex 와 antigravity 는 같은 `.agents/skills/` 를 쓰므로 둘 중 하나만 골라도 설치된다.
