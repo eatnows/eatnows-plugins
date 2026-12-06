@@ -30,16 +30,16 @@ npx github:eatnows/eatnows-plugins add <이름> --global                # 현재
 | 이름 | 하는 일 | 필요한 것 |
 |---|---|---|
 | `architecture-map` | 클릭해서 보는 아키텍처 맵(HTML)과 시나리오별 트래픽 재생 | python3, node, perl, Chrome(검사용, `CHROME` 환경변수로 경로 지정) |
-| `herdr-orchestrate` | Herdr 로 작업 · 리뷰 세션을 띄워 위임 → 리뷰 → 반영 루프 | Herdr pane 안(`HERDR_ENV=1`), `herdr` 바이너리, `jq` |
+| `herdr-orchestrate` | Herdr 로 작업 · 리뷰 세션을 띄워 위임 → 리뷰 → 반영 루프. 세션을 만들 때 같은 계열의 최신 모델을 조회해 쓴다 | Herdr pane 안(`HERDR_ENV=1`), `herdr` 바이너리, `jq`, `perl` |
 | `herdr-orchestrate-low` | 위와 같되 최상위 모델 대신 중간 · 가벼운 모델(tier)을 쓰는 저비용판. agent · 모델 · effort 를 세션별로 지정 가능 | 위와 같음 |
 
 ## 라이선스
 
 MIT
 
-## herdr-orchestrate-low 의 모델 지정
+## 모델 지정 (herdr-orchestrate · herdr-orchestrate-low)
 
-세션마다 `mid` · `light` tier 의 agent · 모델 · effort 로 뜬다. `spawn.sh` 가 세션을 만들 때 설치된 CLI 에서 같은 계열의 가장 새 버전(계정에서 쓸 수 있는 모델)을 찾아 쓰고, 조회에 실패하면 스크립트 표의 기본값을 쓴다. `ORCH_LATEST=0` 으로 조회를 끈다.
+`herdr-orchestrate` 는 `top`(기본) · `std`, `herdr-orchestrate-low` 는 `mid`(기본) · `light` tier 를 쓴다. 세션마다 tier 의 agent · 모델 · effort 로 뜬다. `spawn.sh` 가 세션을 만들 때 설치된 CLI 에서 같은 계열의 가장 새 버전(계정에서 쓸 수 있는 모델)을 찾아 쓰고, 조회에 실패하면 스크립트 표의 기본값을 쓴다. `ORCH_LATEST=0` 으로 조회를 끈다.
 
 ```bash
 ORCH_KIND=codex ORCH_TIER=light ORCH_EFFORT=high spawn.sh …   # agent · tier · effort
