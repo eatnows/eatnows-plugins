@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 새 탭을 만들거나 pane 을 쪼개고 그 안에 claude 에이전트를 띄운다. 성공하면 pane id 를 stdout 한 줄로 낸다.
-# usage: spawn.sh <name> <cwd> tab "<탭 이름>" [-- <claude args...>]                  새 탭 (탭 id 는 stderr 에 `tab=<id>`)
-#        spawn.sh <name> <cwd> [right|down] [split-from-pane-id] [-- <claude args...>]   기존 pane 쪼개기
+# 새 탭을 만들거나 pane 을 쪼개고 그 안에 에이전트(기본 claude)를 띄운다. 성공하면 pane id 를 stdout 한 줄로 낸다.
+# usage: spawn.sh <name> <cwd> tab "<탭 이름>" [-- <agent args...>]                  새 탭 (탭 id 는 stderr 에 `tab=<id>`)
+#        spawn.sh <name> <cwd> [right|down] [split-from-pane-id] [-- <agent args...>]   기존 pane 쪼개기
 # 환경변수(모두 선택):
 #   ORCH_KIND   agent 종류(claude|codex|agy|cursor|copilot …, herdr agent start --kind 값). 기본 claude.
 #   ORCH_TIER   mid(기본: 매니저 · 큰 작업 · 리뷰) | light(검색 · 조회 · 분석 같은 간단한 작업)
@@ -9,59 +9,12 @@
 #   ORCH_LATEST=0  세션을 만들 때 하는 최신 버전 조회를 끈다(기본: 켬, 조회 실패 시 아래 표 값).
 #   ORCH_EFFORT effort 직접 지정(기본 medium).
 # `-- --model <id> --effort <lv>` 처럼 agent 인자로 직접 준 값이 있으면 그것이 제일 우선이다.
-# claude 일 때만 세션 이름(--name)을 <name> 으로 준다.
+# claude 일 때만 세션 이름(--name)을 "<네모> <역할> <name>" 으로 준다.
 set -euo pipefail
 test "${HERDR_ENV:-}" = 1 || { echo "Herdr pane 안이 아니다 (HERDR_ENV != 1)" >&2; exit 1; }
 
 kind=${ORCH_KIND:-claude} tier=${ORCH_TIER:-mid} effort=${ORCH_EFFORT:-medium}
 [ "$tier" = mid ] || [ "$tier" = light ] || { echo "ORCH_TIER 는 mid | light: $tier" >&2; exit 1; }
-# tier 별 모델 계열(fam)과 기본 id — 최신 조회에 실패했거나 ORCH_LATEST=0 일 때 쓰는 값. 표에 없는 kind 는 모델 · effort 를 붙이지 않는다.
-case "$kind:$tier" in
-  claude:mid) fam=sonnet;   tier_model=sonnet ;;            claude:light) fam=haiku;    tier_model=haiku ;;
-  codex:mid)  fam=terra;    tier_model=gpt-6.1-terra ;;     codex:light)  fam=luna;     tier_model=gpt-6-luna ;;
-  agy:mid)    fam=neon;     tier_model=gemini-4-neon ;;     agy:light)    fam=hydrogen; tier_model=gemini-4-hydrogen ;;
-  *) fam=; tier_model= ;;
-esac
-
-# 세션을 만들 때 설치된 CLI 에서 같은 계열의 가장 새 버전을 찾는다. 실패하면 빈 값(→ 위 표 값).
-codex_latest() { # codex 가 캐시한 모델 목록에서 gpt-<버전>-<계열> 중 가장 높은 버전
-  jq -r '(.models // .)[] | select(.visibility=="list") | .slug' "$HOME/.codex/models_cache.json" 2>/dev/null \
-    | sed -nE "s/^(gpt-([0-9]+(\.[0-9]+)*)-$1)\$/\2 \1/p" | sort -t. -k1,1n -k2,2n | tail -1 | cut -d' ' -f2
-}
-agy_models() { # 이 계정에서 쓸 수 있는 "<버전> <계열>" 목록. 조회에 몇 초 걸려 1시간 캐시한다.
-  local c="${TMPDIR:-/tmp}/herdr-orchestrate-low/agy-models.txt"
-  if [ -z "$(find "$c" -mmin -60 2>/dev/null)" ]; then
-    mkdir -p "$(dirname "$c")"
-    # agy 는 모델이 틀리면 오류로 끝나는 게 정상이라 파이프라인 실패는 무시하고, 목록이 나왔을 때만 캐시한다.
-    { perl -e 'alarm 20; exec @ARGV' agy --model __probe__ -p . 2>&1 \
-        | sed -nE 's/^ *Gemini ([0-9]+(\.[0-9]+)*) ([A-Za-z]+) \(.*/\1 \3/p' | sort -u > "$c.tmp"; } || true
-    if [ -s "$c.tmp" ]; then mv "$c.tmp" "$c"; else rm -f "$c.tmp"; fi
-  fi
-  cat "$c" 2>/dev/null || true
-}
-agy_latest() { agy_models | awk -v f="$1" 'tolower($2)==f {print $1}' | sort -t. -k1,1n -k2,2n | tail -1 || true; }
-
-# 모델 우선순위: -- --model(agent 인자) > ORCH_MODEL > ORCH_MODEL_<KIND>_<TIER> > 최신 조회(ORCH_LATEST=0 으로 끔) > 위 표
-tier_var=ORCH_MODEL_$(printf '%s_%s' "$kind" "$tier" | tr 'a-z' 'A-Z')
-model=${ORCH_MODEL:-${!tier_var:-}}
-if [ -z "$model" ]; then
-  model=$tier_model
-  if [ "${ORCH_LATEST:-1}" = 1 ] && [ -n "$fam" ]; then
-    found=
-    case "$kind" in
-      codex) found=$(codex_latest "$fam" || true) ;;
-      agy)
-        v=$(agy_latest "$fam" || true)
-        if [ -n "$v" ]; then found=gemini-$v-$fam
-        elif [ "$tier" = mid ] && [ -n "$(agy_models || true)" ]; then # mid 계열(neon)이 이 계정에 없다 → 쓸 수 있는 hydrogen + effort high
-          v=$(agy_latest hydrogen || true); [ -z "$v" ] || { found=gemini-$v-hydrogen; [ -n "${ORCH_EFFORT:-}" ] || effort=high; }
-        fi ;;
-    esac
-    if [ -n "$found" ] && [ "$found" != "$tier_model" ]; then
-      echo "model: $kind/$tier 표 $tier_model → 조회 $found (effort $effort)" >&2; model=$found
-    fi
-  fi
-fi
 name=${1:?name} cwd=${2:?cwd}; shift 2
 dir=right from=
 [ $# -gt 0 ] && [ "$1" != -- ] && { dir=$1; shift; }
@@ -74,6 +27,83 @@ dir=right from=
 if herdr agent get "$name" >/dev/null 2>&1; then
   echo "이름 사용 중: $name — 다른 이름을 고른다" >&2; exit 1
 fi
+
+# >>> model — tier → agent 인자(--model / --effort). "$@" 는 여기서 agent 인자만 남아 있다.
+case "$kind:$tier" in # tier 별 모델 계열 후보(앞이 우선 — 계정에 없으면 다음 계열)와, 조회에 실패했을 때 쓰는 기본 id. 표에 없는 kind 는 모델 · effort 를 붙이지 않는다.
+  claude:mid) chain=sonnet;   tier_model=sonnet ;;            claude:light) chain=haiku;    tier_model=haiku ;;
+  codex:mid)  chain="terra luna"; tier_model=gpt-6.1-terra ;;  codex:light)  chain=luna;     tier_model=gpt-6-luna ;;
+  agy:mid)    chain="neon hydrogen"; tier_model=gemini-4-neon ;; agy:light)  chain=hydrogen; tier_model=gemini-4-hydrogen ;;
+  *) chain=; tier_model= ;;
+esac
+
+has_model() { local a; for a in "$@"; do case $a in --model|--model=*|-m|-m?*|model=*) return 0 ;; esac; done; return 1; }
+has_effort() { local a; for a in "$@"; do case $a in --effort|--effort=*|model_reasoning_effort=*) return 0 ;; esac; done; return 1; }
+ver_of() { printf '%s\n' "$1" | sed -nE 's/^(gpt|gemini)-([0-9]+(\.[0-9]+)*)-.*/\2/p'; }
+
+# 세션을 만들 때 설치된 CLI 에서 같은 계열의 가장 새 버전을 찾는다. 실패하면 빈 값(→ 위 표 값).
+codex_latest() { # codex 가 캐시한 모델 목록에서 gpt-<버전>-<계열> 중 가장 높은 버전
+  jq -r '(.models // .)[] | select(.visibility=="list") | .slug' "$HOME/.codex/models_cache.json" 2>/dev/null \
+    | sed -nE "s/^(gpt-([0-9]+(\.[0-9]+)*)-$1)\$/\2 \1/p" | sort -V | tail -1 | cut -d' ' -f2
+}
+agy_models() { # 이 계정에서 쓸 수 있는 "<버전> <계열>" 목록. 조회에 몇 초 걸려 1시간 캐시하고, 실패하면 5분간 다시 조회하지 않는다.
+  local d="${TMPDIR:-/tmp}/herdr-orchestrate-models" c f raw tmp
+  c=$d/agy-models.txt f=$d/agy-models.failed
+  mkdir -p "$d" 2>/dev/null || return 0
+  if [ -z "$(find "$c" -mmin -60 2>/dev/null)" ]; then
+    [ -z "$(find "$f" -mmin -5 2>/dev/null)" ] || return 0
+    raw=$(mktemp "$d/raw.XXXXXX" 2>/dev/null) || return 0
+    tmp=$(mktemp "$d/list.XXXXXX" 2>/dev/null) || { rm -f "$raw"; return 0; }
+    # 파이프 대신 파일로 받아서 agy 가 자식을 남겨도 본체가 끝나면 넘어간다. cwd 는 캐시 폴더(프롬프트가 실행돼도 repo 를 건드리지 않게).
+    (cd "$d" && perl -e 'alarm 20; exec @ARGV' agy --model __probe__ -p . >"$raw" 2>&1) || true
+    sed -nE 's/^ *Gemini ([0-9]+(\.[0-9]+)*) ([A-Za-z]+) \(.*/\1 \3/p' "$raw" | sort -u > "$tmp" || true
+    if [ -s "$tmp" ]; then mv "$tmp" "$c"; rm -f "$f"; else rm -f "$tmp"; : > "$f"; fi
+    rm -f "$raw"
+  fi
+  cat "$c" 2>/dev/null || true
+}
+latest_id() { # latest_id <kind> <계열> <agy 목록> → 모델 id (없으면 빈 값)
+  case "$1" in
+    codex) codex_latest "$2" ;;
+    agy) local v; v=$(printf '%s\n' "$3" | awk -v f="$2" 'tolower($2)==f {print $1}' | sort -V | tail -1) || true
+         [ -z "$v" ] || echo "gemini-$v-$2" ;;
+  esac
+}
+
+# 모델 우선순위: -- --model(agent 인자) > ORCH_MODEL > ORCH_MODEL_<KIND>_<TIER> > 최신 조회(ORCH_LATEST=0 으로 끔) > 위 표
+tier_var=ORCH_MODEL_$(printf '%s_%s' "$kind" "$tier" | tr 'a-z' 'A-Z' | tr -c 'A-Z0-9' _)
+model=${ORCH_MODEL:-${!tier_var:-}}
+if [ -z "$model" ] && ! has_model "$@"; then
+  model=$tier_model
+  if [ "${ORCH_LATEST:-1}" = 1 ] && [ "$kind" != claude ] && [ -n "$chain" ]; then
+    list=; [ "$kind" != agy ] || list=$(agy_models || true)
+    found=
+    for f in $chain; do
+      found=$(latest_id "$kind" "$f" "$list" || true)
+      if [ -n "$found" ]; then # 앞 계열이 계정에 없어 더 낮은 계열로 내려갔으면 effort 를 올려 보완한다
+        [ "$f" = "${chain%% *}" ] || [ -n "${ORCH_EFFORT:-}" ] || effort=high
+        break
+      fi
+    done
+    if [ -n "$found" ] && [ "${found##*-}" = "${tier_model##*-}" ]; then # 같은 계열인데 표 값보다 낮은 버전이면 무시한다
+      fv=$(ver_of "$found"); tv=$(ver_of "$tier_model")
+      [ -z "$fv" ] || [ -z "$tv" ] || [ "$(printf '%s\n%s\n' "$tv" "$fv" | sort -V | tail -1)" = "$fv" ] || found=
+    fi
+    if [ -n "$found" ] && [ "$found" != "$tier_model" ]; then
+      echo "model: $kind/$tier 표 $tier_model → 조회 $found${effort:+ (effort $effort)}" >&2; model=$found
+    fi
+  fi
+fi
+case "$kind" in
+  claude|agy)
+    if [ -n "$model" ] && ! has_model "$@"; then set -- --model "$model" "$@"; fi
+    if [ -n "$effort" ] && ! has_effort "$@"; then set -- --effort "$effort" "$@"; fi ;;
+  codex)
+    if [ -n "$model" ] && ! has_model "$@"; then set -- --model "$model" "$@"; fi
+    if [ -n "$effort" ] && ! has_effort "$@"; then set -- -c "model_reasoning_effort=\"$effort\"" "$@"; fi ;;
+  *)
+    if [ -n "${ORCH_MODEL:-}${ORCH_EFFORT:-}" ]; then echo "model: $kind 는 ORCH_MODEL · ORCH_EFFORT 를 적용하지 않는다 — -- <agent 인자> 로 넘긴다" >&2; fi ;;
+esac
+# <<< model
 
 if [ "$dir" = tab ]; then
   # 네 번째 인자가 탭 이름이다 — 탭 줄에서 무슨 작업인지 읽히게 짧은 요약을 준다.
@@ -93,15 +123,6 @@ else
   [ -n "$pane" ] && [ "$pane" != null ] || { echo "pane split 실패" >&2; exit 1; }
 fi
 
-has() { local f=$1; shift; case " $* " in *" $f "*|*" $f="*) return 0 ;; esac; return 1; }
-case "$kind" in
-  claude|agy)
-    if [ -n "$model" ] && ! has --model "$@"; then set -- --model "$model" "$@"; fi
-    if ! has --effort "$@"; then set -- --effort "$effort" "$@"; fi ;;
-  codex)
-    if [ -n "$model" ] && ! has --model "$@" && ! has -m "$@"; then set -- --model "$model" "$@"; fi
-    case " $* " in *model_reasoning_effort*) ;; *) set -- -c "model_reasoning_effort=\"$effort\"" "$@" ;; esac ;;
-esac
 # 역할 표시 — 이름 접미어로 색 네모 + 한글 한 단어를 정한다.
 case "$name" in
   *-mgr|*-mgr-*) role="⬜ 매니저" ;;

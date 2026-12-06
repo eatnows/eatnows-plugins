@@ -16,8 +16,8 @@ description: 이 세션을 메인 오케스트레이터(매니저)로 두고, �
 
 이 문서는 Claude Code 기준으로 쓰였다. Codex · Antigravity(agy) · Cursor · Copilot 에서는 아래처럼 읽는다.
 
-- **띄울 agent 종류** — `ORCH_KIND=<kind> spawn.sh …`(`herdr agent start --kind` 값: `codex` · `agy` · `cursor` · `copilot` …). 기본은 `claude`. 보통 이 세션과 같은 종류를 준다. `claude` 가 아니면 스크립트는 `--model` · `--name` 을 붙이지 않는다.
-- **세션 간 메시지 도구(`SendMessage` · `ListAgents` · `notify_when_idle` · 메시지 `from`)가 없으면 Herdr 방식을 따른다.** 판단 기준은 agent 이름이 아니라 「그 도구가 지금 이 세션에 있는가」다. 없으면 이 문서의 `SendMessage` 대목을 전부 아래로 바꿔 읽는다(자세한 문법은 `herdr` 스킬이 정본이다 — 없으면 `herdr --skill` 출력이 정본이다).
+- **띄울 agent 종류** — `ORCH_KIND=<kind> spawn.sh …`(`herdr agent start --kind` 값: `codex` · `agy` · `cursor` · `copilot` …). 기본은 `claude`. 보통 이 세션과 같은 종류를 준다. `--name` 은 `claude` 에만 붙고, 모델 · effort 는 §2 「모델」(tier 표)을 따른다.
+- **세션 간 메시지 도구(`SendMessage` · `ListAgents` · `notify_when_idle` · 메시지 `from`)가 없거나 받는 세션이 Claude Code 가 아니면 그 세션과는 Herdr 방식을 따른다.** `SendMessage` 는 Claude 세션끼리만 통한다. 판단 기준은 「그 도구가 지금 이 세션에 있는가」와 「받는 쪽이 Claude 인가」다. 없으면 이 문서의 `SendMessage` 대목을 전부 아래로 바꿔 읽는다(자세한 문법은 `herdr` 스킬이 정본이다 — 없으면 `herdr --skill` 출력이 정본이다).
   - 보내기: `herdr agent prompt <이름> "<브리프 본문>"` (이름은 표시 없는 Herdr 이름, 예 `abc1-work`).
   - 회신: 브리프에 "결과는 `<board 폴더>/<이름>.reply.md` 에 쓰고, 첫 줄은 `DONE` 또는 `BLOCKED: …`" 를 넣고 매니저가 그 파일을 읽는다.
   - 기다리기: `herdr agent wait <이름>` (기본이 idle · done · blocked 중 하나가 될 때까지). 막히면 `herdr agent read <이름> --source visible`.
@@ -155,7 +155,7 @@ test "${HERDR_ENV:-}" = 1
 - **색 · 번호로 지시받으면 보내기 전에 한 줄로 밝힌다.** 「녹색 작업 2번」처럼 색으로 가리키면 `board.md` 에서 그 색의 작업과 세션을 찾고, 보내기 전에 `🟢 <작업명> · <세션명> 에 보냄` 을 사용자에게 한 줄 쓴다. 다른 색 작업의 세션에 잘못 들어간 지시는 그 세션의 맥락을 오염시킨다. 번호는 그 작업에 대해 사용자에게 마지막으로 보인 목록의 번호로 읽는다. 그 색의 작업이 없거나 둘 이상이면, 색이 역할 네모(🟨 🟪 🟧 — 「보라색」이 리뷰어일 수 있다)로도 읽히면, 번호가 가리키는 것이 없으면 보내지 말고 묻는다.
 - 탭은 `--no-focus` 로 뜬다 — 사용자가 보고 있던 화면을 빼앗지 않는다. 어느 탭에 띄웠는지는 사용자에게 한 줄로 알린다.
 
-**모델**: 매니저가 작업 크기로 고른다(「얼마나 돌릴지」 표의 모델 열). 인자를 주지 않으면 스크립트가 `top` tier 로 띄우고(Claude 는 `--model opus`, 별칭이라 항상 최신 Opus), sonnet 급으로 고른 세션에는 `ORCH_TIER=std`(또는 `-- --model sonnet`)를 준다. 기준은 리뷰 여부와 같다 — 틀렸을 때 비용이 큰 작업(여러 파일 기능 · 설계 재량 · 스키마 · 권한 · 외부 계약)과 그 리뷰는 opus, 자명한 수정 · 짧은 조회 · 작은 diff 의 독립 리뷰는 sonnet 이다. sonnet 은 싸고 빠르지만 맥락이 넓은 판단에서 놓치는 것이 많아, 애매하면 opus 로 간다. 같은 리뷰어에게 보내는 재확인(§6)은 그 세션의 모델 그대로다. 사용자가 요청문이나 스킬 인자(`/herdr-orchestrate sonnet …`, "리뷰는 <모델 이름> 으로")로 모델을 말했으면 그 지정이 언제나 우선한다. 어떤 모델로 띄웠는지는 `board.md` 와 최종 보고의 세션 줄에 적는다.
+**모델**: 매니저가 작업 크기로 고른다(「얼마나 돌릴지」 표의 모델 열). 인자를 주지 않으면 스크립트가 `top` tier 로 띄우고(Claude 는 `--model opus`, 별칭이라 항상 최신 Opus), sonnet 급으로 고른 세션에는 `ORCH_TIER=std`(Claude 는 `-- --model sonnet` 도 된다)를 준다. 기준은 리뷰 여부와 같다 — 틀렸을 때 비용이 큰 작업(여러 파일 기능 · 설계 재량 · 스키마 · 권한 · 외부 계약)과 그 리뷰는 opus, 자명한 수정 · 짧은 조회 · 작은 diff 의 독립 리뷰는 sonnet 이다. sonnet 은 싸고 빠르지만 맥락이 넓은 판단에서 놓치는 것이 많아, 애매하면 opus 로 간다. 같은 리뷰어에게 보내는 재확인(§6)은 그 세션의 모델 그대로다. 사용자가 요청문이나 스킬 인자(`/herdr-orchestrate sonnet …`, "리뷰는 <모델 이름> 으로")로 모델을 말했으면 그 지정이 언제나 우선한다. 어떤 모델로 띄웠는지는 `board.md` 와 최종 보고의 세션 줄에 적는다.
 
 **최신 버전은 `spawn.sh` 가 세션을 만들 때 직접 조회한다** — 사용자가 모델을 지정하지 않았으면(`-- --model` · `ORCH_MODEL` · `ORCH_MODEL_<KIND>_<TIER>` 가 없으면) 설치된 CLI 에서 같은 계열의 가장 새 버전을 찾아 쓴다. 조회에 실패하면 스크립트 표의 기본 id 를 쓴다.
 
@@ -164,7 +164,7 @@ test "${HERDR_ENV:-}" = 1
 | `top` | `opus` | `astra` → `sol` → `terra` | `carbon` → `neon` → `hydrogen` |
 | `std` | `sonnet` | `terra` → `luna` | `neon` → `hydrogen` |
 
-- `claude` 는 별칭(`opus` · `sonnet`)이 최신을 가리키므로 조회하지 않는다. `codex` 는 `~/.codex/models_cache.json` 의 `gpt-<버전>-<계열>` 중 가장 높은 버전, `agy` 는 `agy --model __probe__` 가 내는 「Available models」 목록(1시간 캐시)을 쓴다.
+- `claude` 는 별칭(`opus` · `sonnet`)이 최신을 가리키므로 조회하지 않는다. `codex` 는 `~/.codex/models_cache.json` 의 `gpt-<버전>-<계열>` 중 가장 높은 버전, `agy` 는 `agy --model __probe__` 가 내는 「Available models」 목록(1시간 캐시, 실패하면 5분간 다시 조회하지 않는다. 사용자가 `-- --model` 을 줬으면 조회하지 않는다)을 쓴다.
 - 앞 계열이 이 계정에 없으면 화살표 순서대로 낮은 계열로 내려가고, 내려갔으면 effort 를 high 로 올린다(`ORCH_EFFORT` 를 줬으면 그 값). 표 값과 달라지면 스크립트가 stderr 에 `model: <kind>/<tier> 표 … → 조회 …` 한 줄을 낸다 — 그 줄을 `board.md` 와 최종 보고의 세션 줄에 적는다.
 - `ORCH_LATEST=0` 은 조회를 끈다. 웹 검색은 하지 않는다. 표의 계열 구성은 공개 자료에서 짐작한 것이라, 계정의 실제 모델 목록과 맞지 않으면 `ORCH_MODEL_<KIND>_<TIER>` 로 고친다.
 

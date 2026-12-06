@@ -1,6 +1,6 @@
 ---
 name: herdr-orchestrate-low
-description: 이 세션을 메인 오케스트레이터(매니저)로 두고, 실제 작업은 Herdr 로 새로 띄운 작업 세션에 맡기고, 끝나면 또 다른 새 세션에 독립 코드리뷰를 시켜 반영까지 돌리는 「위임 → 리뷰 → 반영 → 재확인」 루프. 메인(과 매니저 세션)은 크기와 상관없이 직접 작업하지 않는다 — 코드 · 문서 작성, 조사, 코드를 읽어야 답이 나오는 조회까지 전부 새 세션에 맡기고, 자기는 브리프 · 대기 · 중계 · 판정 · 보고 · 세션 관리만 한다. 사용자가 확인하면 사용자 지시를 Herdr 로 그 세션 입력창에 사용자가 친 것처럼 그대로 넣는다(§3). 작업마다 작업 요약을 이름으로 단 새 탭을 열어 그 작업의 세션들을 모은다. 최상위(프런티어) 모델은 쓰지 않고 세션마다 tier 를 고른다 — 매니저 · 큰 작업과 그 리뷰는 중간 모델(Claude Sonnet · Gemini Neon · GPT Terra, effort 기본 medium · 복잡하면 high), 검색 · 파일 조회 · 코드 분석 같은 간단한 작업은 가벼운 모델(Claude Haiku · GPT Luna · Gemini Hydrogen, effort 기본 medium · 필요하면 high). 사용자가 agent · 모델 · effort 를 지정하면 그대로 따른다. 최상위 모델로 돌리는 판은 herdr-orchestrate. 큰 작업은 매니저 세션을 따로 띄워 통째로 넘기고, 완료 처리 때는 탭 · worktree 와 함께 그 작업이 띄운 docker 컨테이너(분석용 등)까지 정리한다. 다른 레포 · 외부 데이터(로그 · DB · 문서) 조회 · 분석은 소스별 데이터 세션에 맡겨 결론만 취합한다. 사용자가 "/herdr-orchestrate-low", "저비용으로 오케스트레이션", "가벼운 모델로 위임", "오케스트레이션으로 진행해줘", "메인은 매니징만 해", "새 세션 띄워서 시켜", "작업 세션이랑 리뷰 세션 따로 돌려줘", "herdr 로 위임해서 리뷰까지" 라고 하거나, 이 방식으로 일하기로 한 세션에서 새 작업 · 의견을 줄 때마다 사용한다. 이미 떠 있는 여러 세션을 묶는 조율이나 한 세션 안의 서브에이전트는 이 스킬 소관이 아니다. Herdr pane 안(HERDR_ENV=1)에서만 동작한다.
+description: 이 세션을 메인 오케스트레이터(매니저)로 두고, 실제 작업은 Herdr 로 새로 띄운 작업 세션에 맡기고, 끝나면 또 다른 새 세션에 독립 코드리뷰를 시켜 반영까지 돌리는 「위임 → 리뷰 → 반영 → 재확인」 루프. 메인(과 매니저 세션)은 크기와 상관없이 직접 작업하지 않는다 — 코드 · 문서 작성, 조사, 코드를 읽어야 답이 나오는 조회까지 전부 새 세션에 맡기고, 자기는 브리프 · 대기 · 중계 · 판정 · 보고 · 세션 관리만 한다. 사용자가 확인하면 사용자 지시를 Herdr 로 그 세션 입력창에 사용자가 친 것처럼 그대로 넣는다(§3). 작업마다 작업 요약을 이름으로 단 새 탭을 열어 그 작업의 세션들을 모은다. 최상위(프런티어) 모델은 쓰지 않고 세션마다 tier 를 고른다 — 매니저 · 큰 작업과 그 리뷰는 중간 모델(Claude Sonnet · GPT Terra · Gemini Neon, effort 기본 medium · 복잡하면 high), 검색 · 파일 조회 · 코드 분석 같은 간단한 작업은 가벼운 모델(Claude Haiku · GPT Luna · Gemini Hydrogen, effort 기본 medium · 필요하면 high). 사용자가 agent · 모델 · effort 를 지정하면 그대로 따른다. 최상위 모델로 돌리는 판은 herdr-orchestrate. 큰 작업은 매니저 세션을 따로 띄워 통째로 넘기고, 완료 처리 때는 탭 · worktree 와 함께 그 작업이 띄운 docker 컨테이너(분석용 등)까지 정리한다. 다른 레포 · 외부 데이터(로그 · DB · 문서) 조회 · 분석은 소스별 데이터 세션에 맡겨 결론만 취합한다. 사용자가 "/herdr-orchestrate-low", "저비용으로 오케스트레이션", "가벼운 모델로 위임", "오케스트레이션으로 진행해줘", "메인은 매니징만 해", "새 세션 띄워서 시켜", "작업 세션이랑 리뷰 세션 따로 돌려줘", "herdr 로 위임해서 리뷰까지" 라고 하거나, 이 방식으로 일하기로 한 세션에서 새 작업 · 의견을 줄 때마다 사용한다. 이미 떠 있는 여러 세션을 묶는 조율이나 한 세션 안의 서브에이전트는 이 스킬 소관이 아니다. Herdr pane 안(HERDR_ENV=1)에서만 동작한다.
 ---
 
 # Herdr 오케스트레이션(저비용판) — 위임하고, 리뷰시키고, 반영시킨다
@@ -65,7 +65,7 @@ description: 이 세션을 메인 오케스트레이터(매니저)로 두고, �
 <이 스킬 폴더>/scripts/spawn.sh <slug>-mgr <cwd> tab "<slug> · <작업 요약>"
 ```
 
-매니저 세션도 새 탭에 띄운다(§2 「작업 하나에 탭 하나」). tier 는 `mid`(기본값, `ORCH_TIER` 를 주지 않는다)다 — 사용자가 매니저의 agent · 모델 · effort 를 따로 말했으면 그 지정이 우선이다. effort 는 기본 medium 이고 설계 재량이 큰 작업이면 high 로 올린다. 하위 세션의 모델은 매니저가 §2 「모델」대로 고르고, 사용자가 작업 · 리뷰 세션의 모델을 따로 말했으면 그 지정을 브리프에 적어 넘긴다.
+매니저 세션도 새 탭에 띄운다(§2 「작업 하나에 탭 하나」). tier 는 `mid`(기본값, `ORCH_TIER` 를 주지 않는다)다 — 사용자가 매니저의 agent · 모델 · effort 를 따로 말했으면 그 지정이 우선이다. effort 는 기본 medium 이고 설계 재량이 큰 작업이면 high 로 올린다. 하위 세션의 모델은 매니저가 §2 「agent · 모델 · effort」대로 고르고, 사용자가 작업 · 리뷰 세션의 모델을 따로 말했으면 그 지정을 브리프에 적어 넘긴다.
 
 매니저 브리프(SendMessage)에 들어갈 것:
 
@@ -162,14 +162,14 @@ test "${HERDR_ENV:-}" = 1
 | `mid` | 매니저 · 큰 작업(코드 · 분석)과 그 리뷰 · 여러 근거를 엮는 분석 | `sonnet` | `gpt-6.1-terra` | `gemini-4-neon` | 기본 medium. 설계 재량 · 여러 파일 · 스키마 · 권한 · 외부 계약처럼 복잡하면 high |
 | `light` | 검색 · 파일 조회 · 코드 분석 · 자명한 수정 · 작은 diff 의 리뷰 같은 간단한 작업 | `haiku` | `gpt-6-luna` | `gemini-4-hydrogen` | 기본 medium. 작업에 따라 high |
 
-- **띄우는 법** — `ORCH_TIER=light <이 스킬 폴더>/scripts/spawn.sh …`(안 주면 `mid`). effort 는 `ORCH_EFFORT=high`, 모델은 `ORCH_MODEL=<id>`, agent 는 `ORCH_KIND=<kind>`. `claude` · `agy` 에는 `--model` · `--effort` 로, `codex` 에는 `--model` · `-c model_reasoning_effort=…` 로 전달된다. 모델 id 는 설치된 CLI 의 모델 목록에 맞춰 `spawn.sh` 의 표 한 곳만 고친다.
+- **띄우는 법** — `ORCH_TIER=light <이 스킬 폴더>/scripts/spawn.sh …`(안 주면 `mid`). effort 는 `ORCH_EFFORT=high`, 모델은 `ORCH_MODEL=<id>`, agent 는 `ORCH_KIND=<kind>`. `claude` · `agy` 에는 `--model` · `--effort` 로, `codex` 에는 `--model` · `-c model_reasoning_effort=…` 로 전달된다. 기본값을 바꾸려면 `ORCH_MODEL_<KIND>_<TIER>` 를 쓰고, `spawn.sh` 의 `case` 표와 위 표는 기본값을 영구히 바꿀 때만 고친다. 표의 계열 구성은 공개 자료에서 짐작한 것이라 계정의 실제 모델 목록과 맞지 않으면 이 변수로 고친다.
 - **사용자 지정이 언제나 우선한다** — 요청문이나 스킬 인자(`/herdr-orchestrate-low 작업은 codex gpt-6.1-terra high, 리뷰는 claude sonnet medium`)로 작업 · 리뷰 · 데이터 · 매니저 세션별 agent · 모델 · effort 를 말했으면 그 값을 해당 세션에만 그대로 쓰고(`ORCH_*` 나 `-- --model … --effort …`), 말하지 않은 세션은 tier 기본값을 쓴다. `spawn.sh` 에 직접 넘긴 agent 인자가 `ORCH_*` 보다 우선한다.
 - **판단** — 틀렸을 때 비용이 큰 작업은 `mid` 다(여러 파일 기능 · 설계 재량 · 스키마 · 권한 · 외부 계약). 가벼운 모델은 싸고 빠르지만 맥락이 넓은 판단에서 놓치는 것이 많으니, 애매하면 `mid` 로 간다. `light` 에서 결과가 얕거나 어긋나면 effort 를 high 로 올리거나 `mid` 로 다시 띄운다.
 - **최신 버전은 `spawn.sh` 가 세션을 만들 때 직접 조회한다** — 위 표의 id 는 조회에 실패했을 때의 기본값이다. 사용자가 모델을 지정하지 않았으면(`-- --model` · `ORCH_MODEL` · `ORCH_MODEL_<KIND>_<TIER>` 가 없으면) 스크립트가 설치된 CLI 에서 같은 계열의 가장 새 버전을 찾아 쓴다.
   - `claude` — 조회하지 않는다(`sonnet` · `haiku` 는 별칭이라 최신을 가리킨다).
   - `codex` — `~/.codex/models_cache.json` 의 `gpt-<버전>-terra` · `gpt-<버전>-luna` 중 가장 높은 버전.
-  - `agy` — `agy --model __probe__` 가 내는 「Available models」 목록(1시간 캐시, 처음에는 몇 초 걸린다). mid 계열(Neon)이 이 계정에 없으면 같은 agent 에서 쓸 수 있는 Hydrogen 으로 대체하고, effort 를 지정하지 않았으면 high 로 올린다.
-  - 같은 계열의 더 새 버전으로만 올리고 다른 계열로 바꾸지 않는다(위의 Neon → Hydrogen 대체만 예외). 표 값과 달라지면 스크립트가 stderr 에 `model: <kind>/<tier> 표 … → 조회 …` 한 줄을 낸다 — 그 줄을 `board.md` 와 최종 보고의 세션 줄에 적는다.
+  - `agy` — `agy --model __probe__` 가 내는 「Available models」 목록(1시간 캐시, 처음에는 몇 초 걸리고 실패하면 5분간 다시 조회하지 않는다. 사용자가 `-- --model` 을 줬으면 조회하지 않는다). mid 계열(Neon)이 이 계정에 없으면 같은 agent 에서 쓸 수 있는 Hydrogen 으로 대체하고, effort 를 지정하지 않았으면 high 로 올린다.
+  - 같은 계열의 더 새 버전으로만 올린다(표 값보다 낮은 버전은 무시한다). 이 계정에 그 계열이 없을 때만 `spawn.sh` 표의 후보 순서(`mid` 는 Codex terra → luna, Gemini neon → hydrogen)로 낮은 계열로 내려가고, 내려가면 effort 를 high 로 올린다(`ORCH_EFFORT` 를 줬으면 그 값). 표 값과 달라지면 스크립트가 stderr 에 `model: <kind>/<tier> 표 … → 조회 …` 한 줄을 낸다 — 그 줄을 `board.md` 와 최종 보고의 세션 줄에 적는다.
   - 조회를 끄려면 `ORCH_LATEST=0`(표 값 사용). 조회 실패는 오류가 아니라 표 값으로 넘어간다. 웹 검색은 하지 않는다.
 - 같은 리뷰어에게 보내는 재확인(§6)은 그 세션의 agent · 모델 · effort 그대로다. 어떤 값으로 띄웠는지는 `board.md` 와 최종 보고의 세션 줄에 적는다.
 
