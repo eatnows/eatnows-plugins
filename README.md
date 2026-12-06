@@ -29,8 +29,8 @@ npx github:<계정>/eatnows-plugins add <이름> --global                # 현�
 
 | 이름 | 하는 일 | 필요한 것 |
 |---|---|---|
-| `architecture-map` | 클릭해서 보는 아키텍처 맵(HTML)과 시나리오별 트래픽 재생 | python3, node, Chrome(검사용, `CHROME` 환경변수로 경로 지정) |
-| `herdr-orchestrate` | Herdr 로 작업 · 리뷰 세션을 띄워 위임 → 리뷰 → 반영 루프 | Herdr pane 안(`HERDR_ENV=1`), `herdr` 바이너리 |
+| `architecture-map` | 클릭해서 보는 아키텍처 맵(HTML)과 시나리오별 트래픽 재생 | python3, node, perl, Chrome(검사용, `CHROME` 환경변수로 경로 지정) |
+| `herdr-orchestrate` | Herdr 로 작업 · 리뷰 세션을 띄워 위임 → 리뷰 → 반영 루프 | Herdr pane 안(`HERDR_ENV=1`), `herdr` 바이너리, `jq` |
 
 ## 라이선스
 
