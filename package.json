@@ -1,0 +1,7 @@
+{
+  "name": "eatnows-plugins",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": { "eatnows-plugins": "bin/cli.mjs" },
+  "files": ["bin", "skills", "rules"]
+}
