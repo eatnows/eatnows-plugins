@@ -32,7 +32,7 @@ npx github:eatnows/eatnows-plugins add <이름> --global                # 현재
 | `architecture-map` | 클릭해서 보는 아키텍처 맵(HTML)과 시나리오별 트래픽 재생 | python3, node, perl, Chrome(검사용, `CHROME` 환경변수로 경로 지정) |
 | `herdr-orchestrate` | Herdr 로 작업 · 리뷰 세션을 띄워 위임 → 리뷰 → 반영 루프. 세션을 만들 때 같은 계열의 최신 모델을 조회해 쓴다. agent · 모델 · effort 를 세션별로 지정 가능 | Herdr pane 안(`HERDR_ENV=1`), `herdr` 바이너리, `jq`, `perl` |
 | `herdr-orchestrate-low` | 위와 같되 최상위 모델 대신 중간 · 가벼운 모델(tier)을 쓰는 저비용판. agent · 모델 · effort 를 세션별로 지정 가능 | 위와 같음 |
-| `worklog` | 끝난 작업의 기록(결과 · 변경 · 검증 · 결정 · 미결)을 문서 앱에 노트로 남긴다. 백엔드 `obsidian` · `markdown`, 저장 위치 · 분류(PARA 등 프리셋) · 언어는 사용자 설정. 다른 skill(예: herdr-orchestrate 의 완료 처리)이 붙어 쓸 수 있는 선택 기능 | 없음(설정 파일 하나) |
+| `worklog` | 끝난 작업의 기록(결과 · 변경 · 검증 · 결정 · 미결)을 문서 앱에 노트로 남긴다. 백엔드 `obsidian` · `markdown`, 저장 위치 · 분류(PARA 등 프리셋) · 언어는 사용자 설정. 다른 skill(예: herdr-orchestrate 의 시작 · 완료 처리)이 붙어 쓸 수 있는 선택 기능 | 없음(설정 파일 하나) |
 
 ## 모델 지정 (herdr-orchestrate · herdr-orchestrate-low)
 
