@@ -407,7 +407,7 @@ git -C <원래 체크아웃> worktree prune
 3. board 에 `#N merged <mergedAt>` 을 적는다. 그 작업의 PR 이 전부 MERGED 일 때만 작업을 완료로 적고 아래 4 · 5 로 간다 — 남은 PR 이 있으면 그것을 알리고 멈춘다. 매니저 세션에 넘긴 작업이면 메인의 `board.md`(§1)에도 적고 매니저에게도 머지를 알린다.
 4. 그 작업의 탭 닫기를 제안한다. 닫는 방법과 조건은 이 절 첫머리 문단(탭 닫기) 그대로이고, 사용자가 응하면 닫고 이어서 「컨테이너 정리」를 한다.
 5. 사용자에게 한 줄: `<색> <작업명> — #N 머지 확인, 완료 처리함. 탭 「<탭 이름>」 닫을까요?` — 닫은 뒤에는 `정리: 탭 · worktree · 컨테이너 N개` 한 줄.
-6. (선택) 기록 — 설정 파일(`WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/config.json` → `~/.config/worklog/config.json`)이 있고 `worklog` skill 이 설치돼 있으면, 완료 처리 마지막 단계에서 worklog 에 title · summary · result · 변경 · 검증 · 결정 · 미결을 넘겨 기록을 남기고 경로를 보고에 한 줄 덧붙인다. 매니저는 파일을 쓰지 않으니 가벼운 새 세션에 맡긴다. 설치돼 있지 않거나 설정이 없으면 건너뛴다 — 기록은 선택 기능이다.
+6. (선택) 기록 — 설정 파일(`WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/config.json` → `~/.config/worklog/config.json`)이 있고 `worklog` skill 이 설치돼 있으면, 완료 처리 마지막 단계에서 worklog 에 title · summary · result · 변경 · 검증 · 결정 · 미결과 리뷰 결과(리뷰 라운드별 판정 · 지적과 처리 · 리뷰가 못 한 것을 `reviews` 로 넘긴다. 리뷰 결과 파일은 임시 폴더라 사라지므로 이때 요약해 남긴다)를 넘겨 기록을 남기고 경로를 보고에 한 줄 덧붙인다. 매니저는 파일을 쓰지 않으니 가벼운 새 세션에 맡긴다. 설치돼 있지 않거나 설정이 없으면 건너뛴다 — 기록은 선택 기능이다.
 
 PR · rebase · worktree 정리는 §6 에서 이미 끝났으니 여기서 다시 하지 않는다.
 
