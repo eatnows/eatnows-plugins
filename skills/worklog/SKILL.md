@@ -31,13 +31,19 @@ description: 끝난 작업의 기록(무엇을 왜 했나 · 결과 · 변경(PR
 
 | 키 | 뜻 | 기본 |
 |---|---|---|
-| `backend` | `backends/<이름>.md` 의 이름. 지금은 `obsidian` · `markdown` | (필수) |
-| `root` | 노트의 최상위 폴더 — obsidian 이면 볼트 경로 | (필수) |
+| `backend` | `backends/<이름>.md` 의 이름. 지금은 `obsidian` · `markdown` | **필수** |
+| `root` | 노트의 최상위 폴더 — obsidian 이면 볼트 경로 | **필수** |
 | `folder` | `root` 안의 하위 폴더. 아래 `path` 의 앞에 붙는다(없으면 `root` 바로 아래) | `""` |
 | `language` | 노트 본문 언어 `ko` · `en` | `ko` |
 | `tagPrefix` | 태그 접두사(`worklog` → `worklog/done`). 빈 문자열이면 접두사 없음 | `worklog` |
 | `layout` | 분류 · 배치 기준(§3). 없으면 `flat` + `entry` | flat · entry |
 | `defaults` | 호출자가 안 넘긴 `category` · `name` · `domain` 의 기본값 | 없음 |
+
+필수는 `backend` · `root` 둘뿐이고 나머지는 모두 생략할 수 있다(표의 기본값 적용). 최소 설정:
+
+```json
+{ "backend": "markdown", "root": "~/Documents/Notes" }
+```
 
 - 경로는 앞의 `~` 와 `$VAR` · `${VAR}` 만 펼친다(그 밖의 셸 확장 없음). 펼친 결과가 절대경로가 아니면 중단하고 묻는다.
 - 코드와 이 문서에는 특정인의 경로를 두지 않는다. 경로는 항상 설정에서만 온다.
@@ -46,6 +52,8 @@ description: 끝난 작업의 기록(무엇을 왜 했나 · 결과 · 변경(PR
 ## 2. 첫 설정 (설정 파일이 없을 때)
 
 기록을 쓰지 않는다. 사용자에게 일반 질문으로 묻는다: 어떤 문서 앱(obsidian · markdown 폴더)인지, `root`, 하위 폴더, 언어, 그리고 **어떻게 분류해서 저장할지**(PARA · 날짜 폴더 · 한 폴더에 평평하게 · 직접 정의). 고른 프리셋의 기본 설정(§3)을 보여 주고 확인받은 뒤 설정 파일을 만든다(설정 파일의 상위 폴더만 `mkdir -p`). 값은 사용자가 말한 것만 쓴다 — 기본값을 대신 정하거나 추측해서 채우지 않는다.
+
+**다른 세션이 대신 호출한 경우.** 호출자가 입력에 `approvedBy: user` 와 사용자가 정한 값(`firstSetup` 객체: `backend` · `root` · 선택 키)을 명시하면 질문 없이 그 값으로 설정 파일을 쓰고, 쓴 값을 보고에 그대로 적는다. 명시가 없으면 사용자에게 직접 묻는다. 승인은 사용자가 실제로 말한 값만 — 호출자는 사용자 승인을 꾸며서 넘기면 안 된다.
 
 ## 3. 레이아웃과 저장 위치
 
@@ -96,6 +104,7 @@ description: 끝난 작업의 기록(무엇을 왜 했나 · 결과 · 변경(PR
 | `decisions` 결정과 기각한 안 | 선택 | 결정과 기각한 안 |
 | `followups` 미결 · 후속 | 선택 | 미결 · 후속 |
 | `participants` 참여자 · 도구 요약 | 선택 | 참여자 · 도구 |
+| `reviews` 코드 리뷰나 검토 결과 — 항목 배열(아래) | 선택 | 리뷰 |
 | `date` | 선택(기본 오늘) | frontmatter |
 | `tags` | 선택 | frontmatter (`tagPrefix/` 붙임) |
 | `links` 관련 링크(외부 URL) | 선택 | 관련 링크 |
@@ -105,6 +114,10 @@ description: 끝난 작업의 기록(무엇을 왜 했나 · 결과 · 변경(PR
 | `domain` 도메인 · 주제(여럿 가능) | 선택 | frontmatter, 상단 링크, 태그 |
 | `related` 관련 노트(key 또는 노트 이름 목록) | 선택 | frontmatter, 본문 |
 | `meta` 임의 필드 객체 | 선택 | `path` 변수 `{meta.<키>}`, frontmatter |
+
+`reviews` 항목: `round`(1, 2 …), `reviewer`(도구 · 모델), `verdict`(`approve` · `changes` · `comment`), `findings`(주요 지적 요약 — 각 지적에 처리 `fixed` · `deferred` · `rejected` 와 이유), `notCovered`(검토가 다루지 못한 것).
+
+`prs` 는 PR **전체 URL** 목록이다. 멱등 검색은 URL 또는 PR 번호(`pull/<번호>`)로 grep 한다.
 
 필수 항목이 비면 사용자에게 한 번 묻거나, 현재 대화에서 요약해 채운다. **대화 전체를 덤프하지 않는다.** 선택 항목이 없으면 그 섹션은 생략한다. `category` · `name` · `domain` 은 안 넘기면 `defaults` 를 쓰고, 그래도 `path` 에 필요하면 §3-2 대로 묻는다.
 
@@ -128,11 +141,28 @@ tags: [<tagPrefix>/done, <tagPrefix>/<domain>]
 ## 결과
 ## 변경
 ## 검증
+## 리뷰
 ## 결정과 기각한 안
 ## 미결 · 후속
 ## 참여자 · 도구
 ## 관련 노트 · 링크
 ```
+
+**상단 링크 줄**(`[[<name>]] · [[<domain>]]`)은 허브 노트가 있는 것만 링크한다. 일부만 있으면 있는 것만, 하나도 없으면 줄을 **통째로 생략**한다(대상 없는 링크 금지).
+
+섹션 제목(`language` 에 따라):
+
+| ko | en |
+|---|---|
+| 무엇을 · 왜 | What · Why |
+| 결과 | Result |
+| 변경 | Changes |
+| 검증 | Verification |
+| 리뷰 (`reviews` 가 있을 때만; 라운드별 소제목 또는 표) | Review |
+| 결정과 기각한 안 | Decisions · Rejected |
+| 미결 · 후속 | Open items · Follow-ups |
+| 참여자 · 도구 | Participants · Tools |
+| 관련 노트 · 링크 | Related notes · Links |
 
 값이 없는 frontmatter 필드와 섹션은 생략한다. 위키링크 · 속성 서식은 `backends/<이름>.md` 를 따른다.
 
@@ -147,9 +177,9 @@ tags: [<tagPrefix>/done, <tagPrefix>/<domain>]
 
 ## 5. 안전 · 품질
 
-- **멱등.** 쓰기 전에 `root/folder` 에서 frontmatter `key:` 또는 `prs:` 의 PR 번호로 기존 노트를 찾는다(`grep -rl`). 있으면 새 파일을 만들지 않고 그 노트를 갱신한다.
+- **멱등.** 쓰기 전에 `root/folder` 에서 frontmatter `key:` 또는 `prs:` 의 PR URL · 번호로 기존 노트를 찾는다(예: `grep -rl --include='*.md' 'pull/12' <root/folder>`; zsh 글롭 오류를 피하려 패턴은 따옴표로 감싼다). 있으면 새 파일을 만들지 않고 그 노트를 갱신한다.
 - **덮어쓰기 금지.** 기존 노트는 섹션 단위로 갱신하거나 끝에 `## 갱신 <날짜>` 로 덧붙인다. 사용자가 쓴 부분은 건드리지 않는다. 파일명이 겹치는데 key 가 다르면 다른 이름으로 쓴다.
-- **민감정보 점검.** 쓰기 전에 노트 본문을 훑는다 — 토큰 · 키 패턴(`sk-`, `ghp_`, `AKIA`, `Bearer `, `password=`, 긴 hex/base64), 개인 경로(`/Users/<이름>`, `/home/<이름>` → `~` 나 레포 상대경로로), URL 의 자격 정보. 걸리면 지우고 쓴다.
+- **민감정보 점검.** 노트를 먼저 시스템 임시 폴더의 임시 파일에 쓰고, 그 파일을 훑어 통과한 뒤에만 목적지로 옮기거나 복사한다(임시 파일은 끝나면 삭제). 점검 대상 — 토큰 · 키 패턴(`sk-`, `ghp_`, `AKIA`, `Bearer `, `password=`, 긴 hex/base64), 개인 경로(`/Users/<이름>`, `/home/<이름>` → `~` 나 레포 상대경로로), URL 의 자격 정보. 걸리면 지우고 다시 점검한 뒤 옮긴다.
 - **보고.** 끝나면 호출자(또는 사용자)에게 한 줄: `기록: <노트 경로>` (새로 씀 | 갱신).
 
 ## 6. 다른 skill 에서 쓰려면
