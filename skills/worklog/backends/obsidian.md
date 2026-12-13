@@ -8,7 +8,7 @@
 - frontmatter 는 Obsidian 속성: `domain` · `related` 는 목록, `related` 항목은 따옴표로 감싼 위키링크(`"[[노트]]"`), `category` · `name` 은 문자열. 태그는 `<tagPrefix>/<domain>` 형태.
 - `status` 는 문자열 속성(`active` · `done`). 허브에는 `category` · `created` · `updated`(날짜, `YYYY-MM-DD`)도 둔다.
 - **허브 노트** (SKILL.md §4 틀)
-  - 프로젝트 허브: `<category>/<name>/<name>.md`. 속성 `title` · `status` · `category` · `created` · `updated` · `tags: [<tagPrefix>/hub]`.
+  - 프로젝트 허브: `<category>/<name>/<name>.md`(모두 `done` 이면 `archives/<name>/<name>.md`). 속성 `title` · `status` · `category` · `created` · `updated` · `tags: [<tagPrefix>/hub]`.
   - 도메인 허브: `<resources>/<도메인>.md`. 속성 `title` · `created` · `updated` · `tags`.
   - `## 기록` 은 한 줄에 노트 하나: `- done · [[2026-12-13-worklog-skill]] — 한 줄`. 위키링크는 **파일 이름만** 쓴다(경로 없이) — 그래서 노트가 `archives` 로 옮겨져도 링크가 그대로 유효하다. 노트가 늘면 Bases · Dataview 쿼리를 선택으로 덧붙일 수 있다.
 - **상단 링크줄**: 제목 바로 아래 `[[worklog]] · [[skills]]`(허브가 있는 것만).
