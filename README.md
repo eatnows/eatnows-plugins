@@ -32,6 +32,7 @@ npx github:eatnows/eatnows-plugins add <이름> --global                # 현재
 | `architecture-map` | 클릭해서 보는 아키텍처 맵(HTML)과 시나리오별 트래픽 재생 | python3, node, perl, Chrome(검사용, `CHROME` 환경변수로 경로 지정) |
 | `herdr-orchestrate` | Herdr 로 작업 · 리뷰 세션을 띄워 위임 → 리뷰 → 반영 루프. 세션을 만들 때 같은 계열의 최신 모델을 조회해 쓴다. agent · 모델 · effort 를 세션별로 지정 가능 | Herdr pane 안(`HERDR_ENV=1`), `herdr` 바이너리, `jq`, `perl` |
 | `herdr-orchestrate-low` | 위와 같되 최상위 모델 대신 중간 · 가벼운 모델(tier)을 쓰는 저비용판. agent · 모델 · effort 를 세션별로 지정 가능 | 위와 같음 |
+| `worklog` | 끝난 작업의 기록(결과 · 변경 · 검증 · 결정 · 미결)을 문서 앱에 노트로 남긴다. 백엔드 `obsidian` · `markdown`, 저장 위치 · 분류(PARA 등 프리셋) · 언어는 사용자 설정. 다른 skill(예: herdr-orchestrate 의 완료 처리)이 붙어 쓸 수 있는 선택 기능 | 없음(설정 파일 하나) |
 
 ## 모델 지정 (herdr-orchestrate · herdr-orchestrate-low)
 
@@ -43,6 +44,14 @@ ORCH_MODEL_AGY_MID=gemini-4-hydrogen spawn.sh …                # tier 별 기�
 ```
 
 우선순위: `-- --model` > `ORCH_MODEL` > `ORCH_MODEL_<KIND>_<TIER>` > 최신 조회 > 표.
+
+## 작업 기록 (worklog)
+
+```bash
+npx github:eatnows/eatnows-plugins add worklog
+```
+
+첫 실행 때 설정 파일이 없으면 skill 이 저장할 앱 · 폴더 · **분류 방식**(PARA · 날짜 폴더 · 평평하게 · 직접 정의)을 물어 `~/.config/worklog/config.json` 을 만든다(`XDG_CONFIG_HOME` 존중, `WORKLOG_CONFIG` 로 경로 지정). 설정이 없으면 기록을 건너뛴다. 분류 기준은 `layout`(프리셋 + 경로 틀)으로 사용자가 정하고, 노트는 도메인 · 이름 · 관련 노트로 서로 연결돼 그래프로 볼 수 있다. 다른 앱은 `backends/<이름>.md` 를 추가해 붙인다(`backends/CONTRACT.md`).
 
 ## 구성
 
