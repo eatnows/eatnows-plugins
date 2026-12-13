@@ -6,7 +6,7 @@
 - frontmatter 는 SKILL.md §4 틀 그대로(Obsidian 이 속성으로 읽는다). `tags` 는 `#` 없이, 중첩은 `/`.
 - 링크는 위키링크 `[[노트 이름]]` — 이름은 파일명에서 `.md` 를 뺀 것(허브 노트는 `[[<name>]]` · `[[<domain>]]`). 본문 상단 줄과 `related` 에 쓴다.
 - frontmatter 는 Obsidian 속성: `domain` · `related` 는 목록, `related` 항목은 따옴표로 감싼 위키링크(`"[[노트]]"`), `category` · `name` 은 문자열. 태그는 `<tagPrefix>/<domain>` 형태.
-- `status` 는 문자열 속성(`active` · `done`, 허브는 `archived` 도 — 예약값). 허브에는 `category` · `created` · `updated`(날짜, `YYYY-MM-DD`)도 둔다.
+- `status` 는 문자열 속성(`active` · `done`). 허브에는 `category` · `created` · `updated`(날짜, `YYYY-MM-DD`)도 둔다.
 - **허브 노트** (SKILL.md §4 틀)
   - 프로젝트 허브: `<category>/<name>/<name>.md`. 속성 `title` · `status` · `category` · `created` · `updated` · `tags: [<tagPrefix>/hub]`.
   - 도메인 허브: `<resources>/<도메인>.md`. 속성 `title` · `created` · `updated` · `tags`.
