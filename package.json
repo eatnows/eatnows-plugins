@@ -10,5 +10,8 @@
     "skills",
     "rules"
   ],
+  "scripts": {
+    "test": "node --test"
+  },
   "license": "MIT"
 }

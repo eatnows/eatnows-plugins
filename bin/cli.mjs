@@ -3,8 +3,9 @@
 /** @typedef {{ skills?: string[], external?: { name: string, generate: string }[] }} Requires */
 // 의존성: skills/<name>/requires.json = { "skills": ["내부 skill"], "external": [{ "name", "generate": "stdout이 SKILL.md가 되는 명령" }] }
 // 사용: eatnows-plugins list | add <name...> [--agent claude,codex,antigravity,cursor,copilot] [--global]
-import { execSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, cpSync, existsSync } from "node:fs";
+//        [--format plugin|copy] [--dry-run] [--yes] [--remove-old] [--marketplace <source>]
+import { execSync, spawnSync } from "node:child_process";
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import readline from "node:readline";
@@ -17,6 +18,11 @@ const agentFlag = flag("--agent");
 let agents = (agentFlag ?? "claude,codex,antigravity,cursor,copilot").split(",");
 const g = rest.includes("--global") && rest.splice(rest.indexOf("--global"), 1);
 const base = g ? homedir() : process.cwd();
+const bool = (...ns) => { let on = false; for (const n of ns) for (let i; (i = rest.indexOf(n)) >= 0; on = true) rest.splice(i, 1); return on; };
+const FORMAT = flag("--format") ?? "plugin"; // plugin|copy. 설치 방식이 따로 있는 agent(STRATEGY)에만 의미 있다
+const MARKET = flag("--marketplace") ?? "eatnows/eatnows-plugins"; // claude plugin marketplace add 에 넘길 소스(GitHub owner/repo · URL · 경로)
+const MARKET_NAME = "eatnows-plugins"; // .claude-plugin/marketplace.json 의 name
+const DRY = bool("--dry-run"), YES = bool("--yes", "-y"), REMOVE_OLD = bool("--remove-old");
 const names = rest;
 
 const ls = (d) => (existsSync(join(root, d)) ? readdirSync(join(root, d)) : []);
@@ -25,6 +31,10 @@ const rules = ls("rules").filter((f) => f.endsWith(".md")).map((f) => f.replace(
 
 // NOTE: 경로는 2026-12 기준 각 agent 공식 문서 기준. 바뀌면 이 표만 수정.
 const SKILL_DIR = { claude: ".claude/skills", codex: ".agents/skills", antigravity: ".agents/skills", cursor: ".cursor/skills", copilot: ".github/skills" };
+// agent 별 skill 설치 전략. 없으면 폴더 복사. 다른 agent 가 자기 plugin 방식을 갖게 되면 여기에 넣는다.
+const STRATEGY = { claude: "plugin" };
+const usesPlugin = (a) => FORMAT === "plugin" && STRATEGY[a] === "plugin";
+if (!["plugin", "copy"].includes(FORMAT)) { console.error(`알 수 없는 --format: ${FORMAT} (가능: plugin, copy)`); process.exit(1); }
 const bad = agents.filter((a) => !(a in SKILL_DIR));
 if (bad.length) { console.error(`알 수 없는 agent: ${bad.join(", ")} (가능: ${Object.keys(SKILL_DIR).join(", ")})`); process.exit(1); }
 
@@ -57,7 +67,7 @@ function pick(list) {
 if (cmd === "add" && !agentFlag && process.stdin.isTTY && process.stdout.isTTY) agents = await pick(Object.keys(SKILL_DIR));
 
 function writeRule(agent, name, desc, body) {
-  const put = (p, s) => { mkdirSync(dirname(join(base, p)), { recursive: true }); writeFileSync(join(base, p), s); console.log("  →", p); };
+  const put = (p, s) => { if (DRY) return console.log("  (dry-run) →", p); mkdirSync(dirname(join(base, p)), { recursive: true }); writeFileSync(join(base, p), s); console.log("  →", p); };
   if (agent === "claude") put(`.claude/rules/${name}.md`, body);
   else if (agent === "antigravity") put(`.agents/rules/${name}.md`, body);
   else if (agent === "cursor") put(`.cursor/rules/${name}.mdc`, `---\ndescription: ${desc}\nalwaysApply: true\n---\n${body}`);
@@ -68,23 +78,70 @@ function writeRule(agent, name, desc, body) {
     const blk = `${a}\n${body}${b}\n`;
     const re = new RegExp(`${a}[\\s\\S]*?${b}\\n?`);
     t = re.test(t) ? t.replace(re, blk) : t + (t && !t.endsWith("\n") ? "\n" : "") + blk;
+    if (DRY) return console.log("  (dry-run) → AGENTS.md");
     writeFileSync(p, t); console.log("  → AGENTS.md");
   }
+}
+
+const ask = (q) => new Promise((res) => { const rl = readline.createInterface({ input: process.stdin, output: process.stdout }); rl.question(q, (a) => { rl.close(); res(/^y(es)?$/i.test(a.trim())); }); });
+const tty = () => process.stdin.isTTY && process.stdout.isTTY;
+
+// Claude: `claude plugin ...` 명령으로 skill 을 플러그인 설치한다. 돌려주는 값 = 복사하지 않아도 되는 skill 이름 집합.
+// 명령은 보여 주고 확인받은 뒤에만 실행하고, claude 가 없거나 명령이 실패하면 그 skill 은 집합에서 빠져 폴더 복사로 폴백한다.
+// (~/.claude/plugins/* · settings.json 은 claude 가 쓴다. 이 CLI 는 직접 쓰지 않는다.)
+async function installPlugins(list) {
+  const scope = g ? "user" : "project";
+  const cmds = [["marketplace", "add", MARKET], ["marketplace", "update", MARKET_NAME], ...list.map((n) => ["install", `${n}@${MARKET_NAME}`, "-s", scope])];
+  console.log(`claude: 플러그인으로 설치 (범위 ${scope}). 실행할 명령:`);
+  for (const c of cmds) console.log("  $ claude plugin", c.join(" "));
+  console.log(`  ※ 호출명에 플러그인 이름이 붙는다: /${list[0]}:${list[0]}. 같은 skill 이 .claude/skills 에 복사본으로도 있으면 둘 다 로드돼 트리거가 겹칠 수 있다.`);
+  const missing = spawnSync("claude", ["--version"], { stdio: "ignore" }).error;
+  if (missing) { console.log("  ! claude 명령을 찾을 수 없음 → 폴더 복사로 폴백"); return new Set(); }
+  if (DRY) return new Set(list);
+  if (!YES) {
+    if (!tty()) { console.log("  ! 비대화형이라 확인할 수 없음(--yes 로 허용) → 폴더 복사로 폴백"); return new Set(); }
+    if (!(await ask("위 명령을 실행할까요? [y/N] "))) { console.log("  건너뜀 (복사로 설치하려면 --format copy)"); return new Set(list); }
+  }
+  const run = (c) => spawnSync("claude", ["plugin", ...c], { stdio: "inherit" }).status === 0;
+  if (!run(cmds[0])) { console.log("  ! 마켓플레이스 등록 실패 → 폴더 복사로 폴백"); return new Set(); }
+  if (!run(cmds[1])) console.log("  ! 마켓플레이스 갱신 실패(계속 진행)");
+  const done = new Set();
+  for (const [i, n] of list.entries()) { if (run(cmds[i + 2])) done.add(n); else console.log(`  ! ${n} 플러그인 설치 실패 → 폴더 복사로 폴백`); }
+  await oldCopies(done);
+  return done;
+}
+
+// 플러그인으로 설치한 skill 과 같은 이름의 폴더 복사본을 알린다. 지우려면 --remove-old 와 별도 확인(--yes 로도 자동 수락하지 않음)이 모두 필요하다.
+async function oldCopies(done) {
+  const dirs = [...new Set([join(homedir(), ".claude/skills"), join(process.cwd(), ".claude/skills")])];
+  const found = [...done].flatMap((n) => dirs.map((d) => join(d, n))).filter((p) => existsSync(join(p, "SKILL.md")));
+  if (!found.length) return;
+  console.log("기존 폴더 복사본 (이 CLI 가 설치했는지는 알 수 없고, 이름과 SKILL.md 로만 찾음):");
+  for (const p of found) console.log("  -", p);
+  if (!REMOVE_OLD) return console.log("  플러그인과 겹쳐 트리거가 중복될 수 있다. 지우려면 --remove-old 를 붙여 다시 실행하거나 직접 지운다.");
+  if (!tty()) return console.log("  ! 비대화형이라 삭제 확인을 받을 수 없어 지우지 않음");
+  if (await ask("위 폴더를 삭제할까요? [y/N] ")) for (const p of found) { rmSync(p, { recursive: true }); console.log("  삭제:", p); }
 }
 
 if (cmd === "list") {
   console.log("skills:", skills.join(", ") || "-", "\nrules:", rules.join(", ") || "-");
 } else if (cmd === "add" && names.length) {
-  for (let i = 0; i < names.length; i++) { const n = names[i];
+  /** @returns {Requires} */
+  const reqOf = (n) => existsSync(join(root, "skills", n, "requires.json")) ? JSON.parse(readFileSync(join(root, "skills", n, "requires.json"), "utf8")) : {};
+  for (let i = 0; i < names.length; i++) for (const d of skills.includes(names[i]) ? reqOf(names[i]).skills ?? [] : []) if (!names.includes(d)) names.push(d); // 내부 의존성: 같이 설치
+  const viaPlugin = agents.some(usesPlugin) && names.some((n) => skills.includes(n)) ? await installPlugins(names.filter((n) => skills.includes(n))) : new Set();
+  for (const n of names) {
     if (skills.includes(n)) {
-      /** @type {Requires} */
-      const req = existsSync(join(root, "skills", n, "requires.json")) ? JSON.parse(readFileSync(join(root, "skills", n, "requires.json"), "utf8")) : {};
-      for (const d of req.skills ?? []) if (!names.includes(d)) names.push(d); // 내부 의존성: 같이 설치
+      const req = reqOf(n);
       for (const a of agents) {
-        cpSync(join(root, "skills", n), join(base, SKILL_DIR[a], n), { recursive: true }); console.log("  →", join(SKILL_DIR[a], n));
-        for (const x of req.external ?? []) { // 외부 의존성: 이미 있으면 건너뜀, 없으면 명령으로 생성
+        if (!(usesPlugin(a) && viaPlugin.has(n))) {
+          if (DRY) console.log("  (dry-run) →", join(SKILL_DIR[a], n));
+          else { cpSync(join(root, "skills", n), join(base, SKILL_DIR[a], n), { recursive: true }); console.log("  →", join(SKILL_DIR[a], n)); }
+        }
+        for (const x of req.external ?? []) { // 외부 의존성: 이미 있으면 건너뜀, 없으면 명령으로 생성 (플러그인 설치여도 agent 의 skill 폴더에 둔다)
           const f = join(base, SKILL_DIR[a], x.name, "SKILL.md");
           if (existsSync(f)) continue;
+          if (DRY) { console.log("  (dry-run) → (의존성)", join(SKILL_DIR[a], x.name), `← \`${x.generate}\``); continue; }
           try { const out = execSync(x.generate, { encoding: "utf8" }); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, out); console.log("  → (의존성)", join(SKILL_DIR[a], x.name)); }
           catch { console.warn(`  ! ${x.name} 생성 실패 (\`${x.generate}\` 실행 불가). 직접 설치 필요`); }
         }
@@ -95,4 +152,4 @@ if (cmd === "list") {
       for (const a of agents) writeRule(a, n, desc, m ? m[2] : readFileSync(join(root, "rules", n + ".md"), "utf8"));
     } else { console.error(`없음: ${n} (list로 확인)`); process.exitCode = 1; }
   }
-} else console.log("사용: eatnows-plugins list | add <name...> [--agent a,b] [--global]");
+} else console.log("사용: eatnows-plugins list | add <name...> [--agent a,b] [--global] [--format plugin|copy] [--dry-run] [--yes] [--remove-old] [--marketplace <source>]");
