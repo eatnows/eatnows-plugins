@@ -30,7 +30,7 @@ test("dry-run: claude 는 claude plugin 명령을 그대로 출력하고 아무�
   const s = sandbox();
   const r = s.run(["add", "worklog", "--agent", "claude", "--dry-run"]);
   assert.equal(r.status, 0);
-  for (const c of ["claude plugin marketplace add eatnows/eatnows-plugins", "claude plugin marketplace update eatnows-plugins", "claude plugin install worklog@eatnows-plugins -s project"])
+  for (const c of ["claude plugin marketplace add eatnows/eatnows-plugins --scope project", "claude plugin marketplace update eatnows-plugins", "claude plugin install worklog@eatnows-plugins -s project"])
     assert.ok(r.stdout.includes(`$ ${c}\n`), c);
   assert.deepEqual(s.calls(), []);
   assert.deepEqual(readdirSync(s.cwd), []);
@@ -46,7 +46,7 @@ test("--yes: 명령을 실행하고 claude 는 폴더를 복사하지 않는다"
   const s = sandbox();
   const r = s.run(["add", "worklog", "--agent", "claude", "--yes"]);
   assert.equal(r.status, 0);
-  assert.deepEqual(s.calls(), ["plugin marketplace add eatnows/eatnows-plugins", "plugin marketplace update eatnows-plugins", "plugin install worklog@eatnows-plugins -s project"]);
+  assert.deepEqual(s.calls(), ["plugin marketplace add eatnows/eatnows-plugins --scope project", "plugin marketplace update eatnows-plugins", "plugin install worklog@eatnows-plugins -s project"]);
   assert.ok(!s.has(".claude/skills/worklog"));
 });
 
@@ -96,6 +96,68 @@ test("기존 복사본은 알리기만 하고 --yes · --remove-old(비대화형
   assert.match(r1.stdout, /기존 폴더 복사본[\s\S]*\.claude\/skills\/worklog/);
   s.run(["add", "worklog", "--agent", "claude", "--yes", "--remove-old"]);
   assert.ok(s.has(".claude/skills/worklog/SKILL.md"));
+});
+
+test("project 범위는 marketplace add 에 --scope project, --global 은 붙이지 않는다", () => {
+  const p = sandbox().run(["add", "worklog", "--agent", "claude", "--dry-run"]);
+  assert.ok(p.stdout.includes("$ claude plugin marketplace add eatnows/eatnows-plugins --scope project\n"));
+  const u = sandbox().run(["add", "worklog", "--agent", "claude", "--dry-run", "--global"]);
+  assert.ok(u.stdout.includes("$ claude plugin marketplace add eatnows/eatnows-plugins\n"));
+});
+
+test("--marketplace 로 소스를 바꾸면 덮어쓰기 경고, 기본 소스면 경고 없음", () => {
+  assert.match(sandbox().run(["add", "worklog", "--agent", "claude", "--dry-run", "--marketplace", "/x"]).stdout, /소스를 \/x 로 바꾼다/);
+  assert.doesNotMatch(sandbox().run(["add", "worklog", "--agent", "claude", "--dry-run"]).stdout, /소스를/);
+});
+
+test("호출명 안내에 설치하는 skill 이 전부 나온다", () => {
+  const r = sandbox().run(["add", "worklog", "architecture-map", "--agent", "claude", "--dry-run"]);
+  assert.ok(r.stdout.includes("/worklog:worklog /architecture-map:architecture-map"));
+});
+
+test("플래그 값이 없거나 다른 플래그면 삼키지 않고 멈춘다(복사 · 변경 없음)", () => {
+  for (const args of [["--marketplace", "--dry-run"], ["--format"], ["--agent", "--dry-run"]]) {
+    const s = sandbox();
+    const r = s.run(["add", "worklog", ...args]);
+    assert.equal(r.status, 1, args.join(" "));
+    assert.deepEqual(readdirSync(s.cwd), [], args.join(" "));
+    assert.deepEqual(s.calls(), []);
+  }
+});
+
+test("확인에서 n 이면 실행 · 복사 · 외부 의존성 생성 모두 건너뛴다", () => {
+  const s = sandbox();
+  const r = s.run(["add", "herdr-orchestrate", "--agent", "claude"], { EATNOWS_ANSWERS: "n" });
+  assert.match(r.stdout, /건너뜀/);
+  assert.deepEqual(s.calls(), []);
+  assert.deepEqual(readdirSync(s.cwd), []);
+  assert.doesNotMatch(r.stdout + r.stderr, /herdr 생성 실패/); // 건너뛰지 않았다면 herdr 바이너리가 없어 이 경고가 나온다
+});
+
+// 삭제 범위: 설치 범위와 같은 폴더(project → cwd, --global → HOME)만 지운다.
+function withCopies() {
+  const s = sandbox();
+  for (const d of [s.cwd, s.home]) { mkdirSync(join(d, ".claude/skills/worklog"), { recursive: true }); writeFileSync(join(d, ".claude/skills/worklog/SKILL.md"), "old"); }
+  return s;
+}
+test("--remove-old (project 범위): y 하면 cwd 복사본만 지우고 ~ 것은 남긴다", () => {
+  const s = withCopies();
+  s.run(["add", "worklog", "--agent", "claude", "--remove-old"], { EATNOWS_ANSWERS: "y,y" });
+  assert.ok(!existsSync(join(s.cwd, ".claude/skills/worklog")));
+  assert.ok(existsSync(join(s.home, ".claude/skills/worklog/SKILL.md")));
+});
+
+test("--remove-old --global: ~ 복사본만 지우고 cwd 것은 남긴다", () => {
+  const s = withCopies();
+  s.run(["add", "worklog", "--agent", "claude", "--global", "--remove-old"], { EATNOWS_ANSWERS: "y,y" });
+  assert.ok(!existsSync(join(s.home, ".claude/skills/worklog")));
+  assert.ok(existsSync(join(s.cwd, ".claude/skills/worklog/SKILL.md")));
+});
+
+test("--remove-old 삭제 확인에 n 이면 지우지 않는다", () => {
+  const s = withCopies();
+  s.run(["add", "worklog", "--agent", "claude", "--remove-old"], { EATNOWS_ANSWERS: "y,n" });
+  assert.ok(existsSync(join(s.cwd, ".claude/skills/worklog/SKILL.md")));
 });
 
 test("알 수 없는 --format 은 오류", () => {

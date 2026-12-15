@@ -13,7 +13,12 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const [cmd, ...rest] = process.argv.slice(2);
-const flag = (n) => { const i = rest.indexOf(n); return i < 0 ? null : rest.splice(i, 2)[1]; };
+const flag = (n) => {
+  const i = rest.indexOf(n); if (i < 0) return null;
+  const v = rest[i + 1]; // 값이 없거나 다른 플래그면 삼키지 않고 멈춘다(예: --marketplace --dry-run)
+  if (v === undefined || v.startsWith("-")) { console.error(`${n} 에는 값이 필요하다`); process.exit(1); }
+  return rest.splice(i, 2)[1];
+};
 const agentFlag = flag("--agent");
 let agents = (agentFlag ?? "claude,codex,antigravity,cursor,copilot").split(",");
 const g = rest.includes("--global") && rest.splice(rest.indexOf("--global"), 1);
@@ -83,24 +88,28 @@ function writeRule(agent, name, desc, body) {
   }
 }
 
-const ask = (q) => new Promise((res) => { const rl = readline.createInterface({ input: process.stdin, output: process.stdout }); rl.question(q, (a) => { rl.close(); res(/^y(es)?$/i.test(a.trim())); }); });
-const tty = () => process.stdin.isTTY && process.stdout.isTTY;
+// 테스트용: EATNOWS_ANSWERS="y,n" 이면 터미널처럼 보고 프롬프트 답을 차례로 꺼내 쓴다.
+const canned = process.env.EATNOWS_ANSWERS?.split(",");
+const ask = (q) => canned ? (console.log(q), Promise.resolve(/^y/i.test(canned.shift() ?? ""))) : new Promise((res) => { const rl = readline.createInterface({ input: process.stdin, output: process.stdout }); rl.question(q, (a) => { rl.close(); res(/^y(es)?$/i.test(a.trim())); }); });
+const tty = () => canned || (process.stdin.isTTY && process.stdout.isTTY);
+const declined = new Set(); // 확인에서 n 으로 건너뛴 skill. 의존성도 만들지 않는다
 
 // Claude: `claude plugin ...` 명령으로 skill 을 플러그인 설치한다. 돌려주는 값 = 복사하지 않아도 되는 skill 이름 집합.
 // 명령은 보여 주고 확인받은 뒤에만 실행하고, claude 가 없거나 명령이 실패하면 그 skill 은 집합에서 빠져 폴더 복사로 폴백한다.
 // (~/.claude/plugins/* · settings.json 은 claude 가 쓴다. 이 CLI 는 직접 쓰지 않는다.)
 async function installPlugins(list) {
   const scope = g ? "user" : "project";
-  const cmds = [["marketplace", "add", MARKET], ["marketplace", "update", MARKET_NAME], ...list.map((n) => ["install", `${n}@${MARKET_NAME}`, "-s", scope])];
+  const cmds = [["marketplace", "add", MARKET, ...(g ? [] : ["--scope", "project"])], ["marketplace", "update", MARKET_NAME], ...list.map((n) => ["install", `${n}@${MARKET_NAME}`, "-s", scope])];
   console.log(`claude: 플러그인으로 설치 (범위 ${scope}). 실행할 명령:`);
   for (const c of cmds) console.log("  $ claude plugin", c.join(" "));
-  console.log(`  ※ 호출명에 플러그인 이름이 붙는다: /${list[0]}:${list[0]}. 같은 skill 이 .claude/skills 에 복사본으로도 있으면 둘 다 로드돼 트리거가 겹칠 수 있다.`);
+  console.log(`  ※ 호출명에 플러그인 이름이 붙는다: ${list.map((n) => `/${n}:${n}`).join(" ")}. 같은 skill 이 .claude/skills 에 복사본으로도 있으면 둘 다 로드돼 트리거가 겹칠 수 있다.`);
+  if (MARKET !== "eatnows/eatnows-plugins") console.log(`  ! 같은 이름(${MARKET_NAME})의 마켓플레이스가 이미 다른 소스로 있으면 claude 가 소스를 ${MARKET} 로 바꾼다(이미 설치한 플러그인도 그 소스에서 갱신). 되돌리려면 이전 소스로 다시 add.`);
   const missing = spawnSync("claude", ["--version"], { stdio: "ignore" }).error;
   if (missing) { console.log("  ! claude 명령을 찾을 수 없음 → 폴더 복사로 폴백"); return new Set(); }
   if (DRY) return new Set(list);
   if (!YES) {
     if (!tty()) { console.log("  ! 비대화형이라 확인할 수 없음(--yes 로 허용) → 폴더 복사로 폴백"); return new Set(); }
-    if (!(await ask("위 명령을 실행할까요? [y/N] "))) { console.log("  건너뜀 (복사로 설치하려면 --format copy)"); return new Set(list); }
+    if (!(await ask("위 명령을 실행할까요? [y/N] "))) { console.log("  건너뜀 (복사로 설치하려면 --format copy)"); list.forEach((n) => declined.add(n)); return new Set(); }
   }
   const run = (c) => spawnSync("claude", ["plugin", ...c], { stdio: "inherit" }).status === 0;
   if (!run(cmds[0])) { console.log("  ! 마켓플레이스 등록 실패 → 폴더 복사로 폴백"); return new Set(); }
@@ -113,14 +122,14 @@ async function installPlugins(list) {
 
 // 플러그인으로 설치한 skill 과 같은 이름의 폴더 복사본을 알린다. 지우려면 --remove-old 와 별도 확인(--yes 로도 자동 수락하지 않음)이 모두 필요하다.
 async function oldCopies(done) {
-  const dirs = [...new Set([join(homedir(), ".claude/skills"), join(process.cwd(), ".claude/skills")])];
+  const dirs = [join(base, ".claude/skills")]; // 설치 범위와 같은 폴더만 (--global → ~, 아니면 현재 폴더). 다른 범위의 복사본은 건드리지 않는다
   const found = [...done].flatMap((n) => dirs.map((d) => join(d, n))).filter((p) => existsSync(join(p, "SKILL.md")));
   if (!found.length) return;
   console.log("기존 폴더 복사본 (이 CLI 가 설치했는지는 알 수 없고, 이름과 SKILL.md 로만 찾음):");
   for (const p of found) console.log("  -", p);
   if (!REMOVE_OLD) return console.log("  플러그인과 겹쳐 트리거가 중복될 수 있다. 지우려면 --remove-old 를 붙여 다시 실행하거나 직접 지운다.");
   if (!tty()) return console.log("  ! 비대화형이라 삭제 확인을 받을 수 없어 지우지 않음");
-  if (await ask("위 폴더를 삭제할까요? [y/N] ")) for (const p of found) { rmSync(p, { recursive: true }); console.log("  삭제:", p); }
+  if (await ask("위 폴더를 삭제할까요? [y/N] ")) for (const p of found) { try { rmSync(p, { recursive: true }); console.log("  삭제:", p); } catch (e) { console.log(`  ! 삭제 실패: ${p} (${e.code ?? e.message})`); } }
 }
 
 if (cmd === "list") {
@@ -134,6 +143,7 @@ if (cmd === "list") {
     if (skills.includes(n)) {
       const req = reqOf(n);
       for (const a of agents) {
+        if (usesPlugin(a) && declined.has(n)) continue;
         if (!(usesPlugin(a) && viaPlugin.has(n))) {
           if (DRY) console.log("  (dry-run) →", join(SKILL_DIR[a], n));
           else { cpSync(join(root, "skills", n), join(base, SKILL_DIR[a], n), { recursive: true }); console.log("  →", join(SKILL_DIR[a], n)); }
