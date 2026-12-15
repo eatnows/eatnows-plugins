@@ -1,0 +1,11 @@
+{
+  "name": "eatnows-plugins",
+  "owner": { "name": "eatnows" },
+  "description": "eatnows skills for Claude Code. Each skill is its own plugin, sourced straight from skills/<name>.",
+  "plugins": [
+    { "name": "architecture-map", "source": "./skills/architecture-map", "description": "Interactive architecture map (HTML) with per-scenario traffic replay" },
+    { "name": "herdr-orchestrate", "source": "./skills/herdr-orchestrate", "description": "Delegate work and review to Herdr sessions: delegate, review, apply, re-check loop" },
+    { "name": "herdr-orchestrate-low", "source": "./skills/herdr-orchestrate-low", "description": "Same loop as herdr-orchestrate on mid and light model tiers" },
+    { "name": "worklog", "source": "./skills/worklog", "description": "Write finished work into a notes app (obsidian or markdown folder)" }
+  ]
+}
