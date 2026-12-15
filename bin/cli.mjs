@@ -89,8 +89,9 @@ function writeRule(agent, name, desc, body) {
 }
 
 // 테스트용: EATNOWS_ANSWERS="y,n" 이면 터미널처럼 보고 프롬프트 답을 차례로 꺼내 쓴다.
-const canned = process.env.EATNOWS_ANSWERS?.split(",");
-const ask = (q) => canned ? (console.log(q), Promise.resolve(/^y/i.test(canned.shift() ?? ""))) : new Promise((res) => { const rl = readline.createInterface({ input: process.stdin, output: process.stdout }); rl.question(q, (a) => { rl.close(); res(/^y(es)?$/i.test(a.trim())); }); });
+const canned = process.env.EATNOWS_ANSWERS?.trim() ? process.env.EATNOWS_ANSWERS.split(",") : undefined; // 빈 값이면 훅을 끈다
+const isYes = (a) => /^y(es)?$/i.test(a.trim());
+const ask = (q) => canned ? (console.log(q), Promise.resolve(isYes(canned.shift() ?? ""))) : new Promise((res) => { const rl = readline.createInterface({ input: process.stdin, output: process.stdout }); rl.question(q, (a) => { rl.close(); res(isYes(a)); }); });
 const tty = () => canned || (process.stdin.isTTY && process.stdout.isTTY);
 const declined = new Set(); // 확인에서 n 으로 건너뛴 skill. 의존성도 만들지 않는다
 
@@ -124,6 +125,8 @@ async function installPlugins(list) {
 async function oldCopies(done) {
   const dirs = [join(base, ".claude/skills")]; // 설치 범위와 같은 폴더만 (--global → ~, 아니면 현재 폴더). 다른 범위의 복사본은 건드리지 않는다
   const found = [...done].flatMap((n) => dirs.map((d) => join(d, n))).filter((p) => existsSync(join(p, "SKILL.md")));
+  const other = [...done].map((n) => join(g ? process.cwd() : homedir(), ".claude/skills", n)).filter((p) => base !== (g ? process.cwd() : homedir()) && existsSync(join(p, "SKILL.md")));
+  if (other.length) console.log("참고: 다른 범위에도 같은 이름의 복사본이 있다(지우지 않음):\n" + other.map((p) => "  - " + p).join("\n"));
   if (!found.length) return;
   console.log("기존 폴더 복사본 (이 CLI 가 설치했는지는 알 수 없고, 이름과 SKILL.md 로만 찾음):");
   for (const p of found) console.log("  -", p);

@@ -48,13 +48,13 @@ claude plugin install <이름>@eatnows-plugins -s project      # --global 이면
 | `--dry-run` | 실행할 명령 · 복사할 경로만 출력하고 아무것도 하지 않는다(모든 agent 공통) |
 | `--yes`, `-y` | 명령 확인 프롬프트를 건너뛴다. 기존 복사본 삭제까지 수락하지는 않는다 |
 | `--remove-old` | 같은 이름의 기존 복사본을 지울 후보로 올린다(아래). 삭제 확인은 따로 받는다 |
-| `--marketplace <소스>` | 마켓플레이스 소스 바꾸기(기본 `eatnows/eatnows-plugins`). 로컬 경로를 주면 그 폴더에서 바로 로드되므로, 임시 폴더(예: npx 캐시)는 주지 않는다. 같은 이름(`eatnows-plugins`)으로 이미 다른 소스가 등록돼 있으면 claude 가 소스를 조용히 바꾸고 설치한 플러그인도 새 소스에서 갱신하니 주의(실행 전에 경고를 출력한다) |
+| `--marketplace <소스>` | 마켓플레이스 소스 바꾸기(기본 `eatnows/eatnows-plugins`). 로컬 경로를 주면 그 폴더에서 바로 로드되므로, 임시 폴더(예: npx 캐시)는 주지 않는다. 같은 이름(`eatnows-plugins`)으로 이미 다른 소스가 등록돼 있으면 claude 가 소스를 조용히 바꾸고 설치한 플러그인도 새 소스에서 갱신하니 주의. `--marketplace` 를 준 경우에만 실행 전에 경고를 출력하고, 기존 소스와 비교하지는 않는다(범위가 달라도 같은 이름이면 바뀔 수 있다). 로컬 경로를 project 범위로 쓰면 그 절대 경로가 커밋 대상 `.claude/settings.json` 에 들어간다 |
 
 폴더 복사로 **폴백**하는 경우(폴백했다고 출력한다): `claude` 명령이 없을 때 · 마켓플레이스 등록이 실패했을 때 · 그 skill 의 `install` 이 실패했을 때 · 터미널이 아니고 `--yes` 도 없어서 확인을 받을 수 없을 때(파이프 · CI 는 예전과 같이 복사). 확인에 `n` 이면 실행도 복사도 외부 의존성(`herdr` 등) 생성도 하지 않는다. 이 CLI 는 `~/.claude/plugins/*` 나 `settings.json` 을 직접 쓰지 않는다 — 그건 `claude` 가 쓴다.
 
 **호출 이름.** 플러그인으로 설치한 skill 은 `/<플러그인>:<skill>` 로 부른다(플러그인 이름 = skill 이름이라 `/worklog:worklog`, `/herdr-orchestrate:herdr-orchestrate`). 복사본은 `/worklog`. skill 끼리 서로 부르는 대목은 어느 쪽 이름이든 읽히게 적혀 있다.
 
-**기존 복사본.** 같은 skill 이 설치 범위와 같은 폴더(project → `.claude/skills/<이름>`, `--global` → `~/.claude/skills/<이름>`)에 이미 있으면 설치 뒤에 경로를 알려 준다(이 CLI 가 설치한 것인지는 기록이 없어 이름과 `SKILL.md` 로만 찾는다). 같은 이름을 두 방식으로 두면 둘 다 로드돼 충돌은 없지만 트리거가 겹칠 수 있다. 지우려면 `--remove-old` 를 붙이면 되고, 그래도 경로를 보여 주고 `[y/N]` 를 따로 묻는다(터미널이 아니면 지우지 않는다). 다른 범위의 복사본(예: project 설치 때의 `~/.claude/skills`)은 지우지 않는다.
+**기존 복사본.** 같은 skill 이 설치 범위와 같은 폴더(project → `.claude/skills/<이름>`, `--global` → `~/.claude/skills/<이름>`)에 이미 있으면 설치 뒤에 경로를 알려 준다(이 CLI 가 설치한 것인지는 기록이 없어 이름과 `SKILL.md` 로만 찾는다). 같은 이름을 두 방식으로 두면 둘 다 로드돼 충돌은 없지만 트리거가 겹칠 수 있다. 지우려면 `--remove-old` 를 붙이면 되고, 그래도 경로를 보여 주고 `[y/N]` 를 따로 묻는다(터미널이 아니면 지우지 않는다). 다른 범위의 복사본(예: project 설치 때의 `~/.claude/skills`)은 "참고"로 경로만 알리고 지우지 않는다.
 
 **갱신 · 제거.**
 

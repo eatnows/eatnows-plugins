@@ -134,6 +134,31 @@ test("확인에서 n 이면 실행 · 복사 · 외부 의존성 생성 모두 �
   assert.doesNotMatch(r.stdout + r.stderr, /herdr 생성 실패/); // 건너뛰지 않았다면 herdr 바이너리가 없어 이 경고가 나온다
 });
 
+test("EATNOWS_ANSWERS 가 빈 값이면 훅이 꺼져 비TTY 폴백 그대로", () => {
+  const s = sandbox();
+  s.run(["add", "worklog", "--agent", "claude"], { EATNOWS_ANSWERS: " " });
+  assert.deepEqual(s.calls(), []);
+  assert.ok(s.has(".claude/skills/worklog/SKILL.md"));
+});
+
+test("답은 y · yes 만 승인(프로덕션 판정과 같은 정규식)", () => {
+  const s = sandbox();
+  s.run(["add", "worklog", "--agent", "claude"], { EATNOWS_ANSWERS: "yes" });
+  assert.equal(s.calls().length, 3);
+  const n = sandbox();
+  n.run(["add", "worklog", "--agent", "claude"], { EATNOWS_ANSWERS: "yellow" });
+  assert.deepEqual(n.calls(), []);
+});
+
+test("다른 범위의 복사본은 알리기만 하고 지우지 않는다", () => {
+  const s = sandbox();
+  mkdirSync(join(s.home, ".claude/skills/worklog"), { recursive: true });
+  writeFileSync(join(s.home, ".claude/skills/worklog/SKILL.md"), "old");
+  const r = s.run(["add", "worklog", "--agent", "claude", "--remove-old"], { EATNOWS_ANSWERS: "y,y" });
+  assert.match(r.stdout, /참고: 다른 범위[\s\S]*\/home\/\.claude\/skills\/worklog/);
+  assert.ok(existsSync(join(s.home, ".claude/skills/worklog/SKILL.md")));
+});
+
 // 삭제 범위: 설치 범위와 같은 폴더(project → cwd, --global → HOME)만 지운다.
 function withCopies() {
   const s = sandbox();
