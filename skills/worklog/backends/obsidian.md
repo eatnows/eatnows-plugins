@@ -7,6 +7,7 @@
 - 링크는 위키링크 `[[노트 이름]]` — 이름은 파일명에서 `.md` 를 뺀 것(허브 노트는 `[[<name>]]` · `[[<domain>]]`). 본문 상단 줄과 `related` 에 쓴다.
 - frontmatter 는 Obsidian 속성: `domain` · `related` 는 목록, `related` 항목은 따옴표로 감싼 위키링크(`"[[노트]]"`), `category` · `name` 은 문자열. 태그는 `<tagPrefix>/<domain>` 형태.
 - `status` 는 문자열 속성(`active` · `done`). 허브에는 `category` · `created` · `updated`(날짜, `YYYY-MM-DD`)도 둔다.
+- **표 · 콜아웃**: SKILL.md §4 의 요약 카드 · 표 · 콜아웃을 Obsidian 표준 콜아웃(`> [!summary]` · `[!success]` · `[!warning]` · `[!todo]`)과 GFM 표 그대로 쓴다. 콜아웃 종류는 이 넷만 쓰고 접기(`+`/`-`)는 쓰지 않는다.
 - **허브 노트** (SKILL.md §4 틀)
   - 프로젝트 허브: `<category>/<name>/<name>.md`(모두 `done` 이면 `archives/<name>/<name>.md`). 속성 `title` · `status` · `category` · `created` · `updated` · `tags: [<tagPrefix>/hub]`.
   - 도메인 허브: `<resources>/<도메인>.md`. 속성 `title` · `created` · `updated` · `tags`.
