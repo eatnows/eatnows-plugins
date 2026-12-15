@@ -51,7 +51,7 @@ ORCH_MODEL_AGY_MID=gemini-4-hydrogen spawn.sh …                # tier 별 기�
 npx github:eatnows/eatnows-plugins add worklog
 ```
 
-첫 실행 때 설정 파일이 없으면 skill 이 저장할 앱 · 폴더 · **분류 방식**(PARA · 날짜 폴더 · 평평하게 · 직접 정의)을 물어 `~/.config/worklog/config.json` 을 만든다(`XDG_CONFIG_HOME` 존중, `WORKLOG_CONFIG` 로 경로 지정). 설정은 `backend` · `root` 둘만 필수다. 설정이 없으면 기록을 건너뛴다. 노트는 임시 파일에 먼저 써서 민감정보(키 · 토큰 · 개인 경로)를 점검한 뒤 목적지로 옮기고, 선택 입력 `reviews` 로 코드 리뷰 결과(라운드별 판정 · 지적과 처리 · 못 다룬 것)도 남길 수 있다. 분류 기준은 `layout`(프리셋 + 경로 틀)으로 사용자가 정하고, 노트는 도메인 · 이름 · 관련 노트로 서로 연결돼 그래프로 볼 수 있다. PARA 면 노트와 프로젝트 · 영역 허브에 상태(`active` · `done`)를 두고, 완료 처리한 노트는 묻지 않고 `4-Archives/<이름>/` 으로 옮긴다(프로젝트 폴더 통째 보관 · 되돌리기는 후속 작업). 다른 앱은 `backends/<이름>.md` 를 추가해 붙인다(`backends/CONTRACT.md`).
+첫 실행 때 설정 파일이 없으면 skill 이 저장할 앱 · 폴더 · **분류 방식**(PARA · 날짜 폴더 · 평평하게 · 직접 정의)을 물어 `~/.config/worklog/config.json` 을 만든다(`XDG_CONFIG_HOME` 존중, `WORKLOG_CONFIG` 로 경로 지정). 설정은 `backend` · `root` 둘만 필수다. 설정이 없으면 기록을 건너뛴다. 노트는 임시 파일에 먼저 써서 민감정보(키 · 토큰 · 개인 경로)를 점검한 뒤 목적지로 옮기고, 선택 입력 `reviews` 로 코드 리뷰 결과(라운드별 판정 · 지적과 처리 · 못 다룬 것)도 남길 수 있다. 분류 기준은 `layout`(프리셋 + 경로 틀)으로 사용자가 정하고, 노트는 도메인 · 이름 · 관련 노트로 서로 연결돼 그래프로 볼 수 있다. PARA 면 노트와 프로젝트 · 영역 허브에 상태(`active` · `done`)를 두고, 완료 처리한 노트는 묻지 않고 `4-Archives/<이름>/` 으로 옮긴다(프로젝트 허브도 노트가 모두 끝나면 함께 보관). 설정 `layout.dateIndex` 를 켜면 노트는 PARA 에 그대로 두고, 작업마다 짧은 링크 파일을 `<폴더>/2026/12/14/soom-작업이름.md` 로 날짜 폴더에 둬 프로젝트를 가로지르는 "그날 무슨 일을 했나" 보기를 만든다("날짜 인덱스 다시 채워줘" 로 기존 노트도 채움). 다른 앱은 `backends/<이름>.md` 를 추가해 붙인다(`backends/CONTRACT.md`).
 
 ## 구성
 
