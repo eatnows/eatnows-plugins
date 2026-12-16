@@ -117,16 +117,18 @@ async function installPlugins(list) {
   if (!run(cmds[0])) { console.log("  ! 마켓플레이스 등록 실패 → 폴더 복사로 폴백"); return new Set(); }
   if (!run(cmds[1])) console.log("  ! 마켓플레이스 갱신 실패(계속 진행)");
   if (!run(cmds[2])) { console.log("  ! 플러그인 설치 실패 → 폴더 복사로 폴백"); return new Set(); }
-  await oldCopies(skills); // 플러그인이 전부 담으므로 고르지 않은 skill 의 복사본도 겹친다
+  await oldCopies(list);
   return new Set(list);
 }
 
-// 플러그인으로 설치한 skill 과 같은 이름의 폴더 복사본을 알린다. 지우려면 --remove-old 와 별도 확인(--yes 로도 자동 수락하지 않음)이 모두 필요하다.
-async function oldCopies(installed) {
+// 플러그인에 담긴 skill 과 같은 이름의 폴더 복사본을 알린다. 삭제 대상은 고른 skill 뿐이고, 지우려면 --remove-old 와 별도 확인(--yes 로도 자동 수락하지 않음)이 모두 필요하다.
+async function oldCopies(chosen) {
   const dirs = [join(base, ".claude/skills")]; // 설치 범위와 같은 폴더만 (--global → ~, 아니면 현재 폴더). 다른 범위의 복사본은 건드리지 않는다
-  const found = installed.flatMap((n) => dirs.map((d) => join(d, n))).filter((p) => existsSync(join(p, "SKILL.md")));
-  const other = installed.map((n) => join(g ? process.cwd() : homedir(), ".claude/skills", n)).filter((p) => base !== (g ? process.cwd() : homedir()) && existsSync(join(p, "SKILL.md")));
+  const found = chosen.flatMap((n) => dirs.map((d) => join(d, n))).filter((p) => existsSync(join(p, "SKILL.md")));
+  const other = chosen.map((n) => join(g ? process.cwd() : homedir(), ".claude/skills", n)).filter((p) => base !== (g ? process.cwd() : homedir()) && existsSync(join(p, "SKILL.md")));
   if (other.length) console.log("참고: 다른 범위에도 같은 이름의 복사본이 있다(지우지 않음):\n" + other.map((p) => "  - " + p).join("\n"));
+  const extra = skills.filter((n) => !chosen.includes(n)).flatMap((n) => dirs.map((d) => join(d, n))).filter((p) => existsSync(join(p, "SKILL.md")));
+  if (extra.length) console.log("참고: 고르지 않았지만 플러그인에 담겨 겹치는 복사본(지우지 않음):\n" + extra.map((p) => "  - " + p).join("\n"));
   if (!found.length) return;
   console.log("기존 폴더 복사본 (이 CLI 가 설치했는지는 알 수 없고, 이름과 SKILL.md 로만 찾음):");
   for (const p of found) console.log("  -", p);
@@ -142,6 +144,18 @@ if (cmd === "list") {
   const reqOf = (n) => existsSync(join(root, "skills", n, "requires.json")) ? JSON.parse(readFileSync(join(root, "skills", n, "requires.json"), "utf8")) : {};
   for (let i = 0; i < names.length; i++) for (const d of skills.includes(names[i]) ? reqOf(names[i]).skills ?? [] : []) if (!names.includes(d)) names.push(d); // 내부 의존성: 같이 설치
   const viaPlugin = agents.some(usesPlugin) && names.some((n) => skills.includes(n)) ? await installPlugins(names.filter((n) => skills.includes(n))) : new Set();
+  // 외부 의존성: 이미 있으면 건너뜀, 없으면 명령으로 생성 (플러그인 설치여도 agent 의 skill 폴더에 둔다)
+  const addExternal = (/** @type {Requires} */ req, /** @type {string} */ a) => {
+    for (const x of req.external ?? []) {
+      const f = join(base, SKILL_DIR[a], x.name, "SKILL.md");
+      if (existsSync(f)) continue;
+      if (DRY) { console.log("  (dry-run) → (의존성)", join(SKILL_DIR[a], x.name), `← \`${x.generate}\``); continue; }
+      try { const out = execSync(x.generate, { encoding: "utf8" }); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, out); console.log("  → (의존성)", join(SKILL_DIR[a], x.name)); }
+      catch { console.warn(`  ! ${x.name} 생성 실패 (\`${x.generate}\` 실행 불가). 직접 설치 필요`); }
+    }
+  };
+  // 플러그인은 고르지 않은 skill 도 설치하므로 그 외부 의존성도 만든다
+  if (viaPlugin.size) for (const a of agents.filter(usesPlugin)) for (const n of skills) if (!names.includes(n)) addExternal(reqOf(n), a);
   for (const n of names) {
     if (skills.includes(n)) {
       const req = reqOf(n);
@@ -151,13 +165,7 @@ if (cmd === "list") {
           if (DRY) console.log("  (dry-run) →", join(SKILL_DIR[a], n));
           else { cpSync(join(root, "skills", n), join(base, SKILL_DIR[a], n), { recursive: true }); console.log("  →", join(SKILL_DIR[a], n)); }
         }
-        for (const x of req.external ?? []) { // 외부 의존성: 이미 있으면 건너뜀, 없으면 명령으로 생성 (플러그인 설치여도 agent 의 skill 폴더에 둔다)
-          const f = join(base, SKILL_DIR[a], x.name, "SKILL.md");
-          if (existsSync(f)) continue;
-          if (DRY) { console.log("  (dry-run) → (의존성)", join(SKILL_DIR[a], x.name), `← \`${x.generate}\``); continue; }
-          try { const out = execSync(x.generate, { encoding: "utf8" }); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, out); console.log("  → (의존성)", join(SKILL_DIR[a], x.name)); }
-          catch { console.warn(`  ! ${x.name} 생성 실패 (\`${x.generate}\` 실행 불가). 직접 설치 필요`); }
-        }
+        addExternal(req, a);
       }
     } else if (rules.includes(n)) {
       const m = readFileSync(join(root, "rules", n + ".md"), "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);

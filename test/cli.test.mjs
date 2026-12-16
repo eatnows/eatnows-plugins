@@ -19,6 +19,8 @@ function sandbox({ claude = true } = {}) {
     writeFileSync(join(bin, "claude"), `#!/bin/sh\n[ "$1" = "--version" ] && exit 0\necho "$@" >> "${log}"\ncase "$*" in *"$FAIL_ON"*) [ -n "$FAIL_ON" ] && exit 1;; esac\nexit 0\n`);
     chmodSync(join(bin, "claude"), 0o755);
   }
+  writeFileSync(join(bin, "herdr"), "#!/bin/sh\necho fake-herdr-skill\n");
+  chmodSync(join(bin, "herdr"), 0o755);
   const run = (args, env = {}) => spawnSync(process.execPath, [cli, ...args], {
     cwd, encoding: "utf8", stdin: "ignore", env: { PATH: `${bin}:/usr/bin:/bin`, HOME: home, ...env },
   });
@@ -77,12 +79,28 @@ test("실행 전에 전체 설치를 알린다", () => {
   assert.match(r.stdout, /전부 설치한다: .*architecture-map/);
 });
 
-test("--remove-old 는 고르지 않은 skill 의 복사본도 대상, elp 에 없는 것은 남긴다", () => {
+test("--remove-old 는 고른 skill 만 지우고, 겹치는 나머지는 알리기만 한다", () => {
   const s = sandbox();
-  for (const n of ["architecture-map", "mine"]) { mkdirSync(join(s.cwd, ".claude/skills", n), { recursive: true }); writeFileSync(join(s.cwd, ".claude/skills", n, "SKILL.md"), "old"); }
-  s.run(["add", "worklog", "--agent", "claude", "--remove-old"], { EATNOWS_ANSWERS: "y,y" });
-  assert.ok(!s.has(".claude/skills/architecture-map"));
-  assert.ok(s.has(".claude/skills/mine/SKILL.md"));
+  for (const n of ["worklog", "architecture-map"]) { mkdirSync(join(s.cwd, ".claude/skills", n), { recursive: true }); writeFileSync(join(s.cwd, ".claude/skills", n, "SKILL.md"), "old"); }
+  const r = s.run(["add", "worklog", "--agent", "claude", "--remove-old"], { EATNOWS_ANSWERS: "y,y" });
+  assert.match(r.stdout, /고르지 않았지만[^\n]*\n[^\n]*architecture-map/);
+  assert.ok(!s.has(".claude/skills/worklog"));
+  assert.ok(s.has(".claude/skills/architecture-map/SKILL.md"));
+});
+
+test("플러그인 설치가 성공하면 고르지 않은 skill 의 외부 의존성도 만든다", () => {
+  const s = sandbox();
+  s.run(["add", "worklog", "--agent", "claude,codex", "--yes"]);
+  assert.ok(s.has(".claude/skills/herdr/SKILL.md"));
+  assert.ok(!s.has(".agents/skills/herdr"));
+});
+
+test("복사 폴백 · --format copy 는 고른 skill 의 외부 의존성만", () => {
+  for (const [args, env] of [[["--yes"], { FAIL_ON: "elp@elp" }], [["--format", "copy"], {}]]) {
+    const s = sandbox();
+    s.run(["add", "worklog", "--agent", "claude", ...args], env);
+    assert.ok(!s.has(".claude/skills/herdr"), args.join(" "));
+  }
 });
 
 test("--format copy 는 claude plugin 을 부르지 않는다", () => {
@@ -143,7 +161,6 @@ test("확인에서 n 이면 실행 · 복사 · 외부 의존성 생성 모두 �
   assert.match(r.stdout, /건너뜀/);
   assert.deepEqual(s.calls(), []);
   assert.deepEqual(readdirSync(s.cwd), []);
-  assert.doesNotMatch(r.stdout + r.stderr, /herdr 생성 실패/); // 건너뛰지 않았다면 herdr 바이너리가 없어 이 경고가 나온다
 });
 
 test("EATNOWS_ANSWERS 가 빈 값이면 훅이 꺼져 비TTY 폴백 그대로", () => {
