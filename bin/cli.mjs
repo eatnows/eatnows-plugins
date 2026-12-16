@@ -26,7 +26,7 @@ const base = g ? homedir() : process.cwd();
 const bool = (...ns) => { let on = false; for (const n of ns) for (let i; (i = rest.indexOf(n)) >= 0; on = true) rest.splice(i, 1); return on; };
 const FORMAT = flag("--format") ?? "plugin"; // plugin|copy. 설치 방식이 따로 있는 agent(STRATEGY)에만 의미 있다
 const MARKET = flag("--marketplace") ?? "eatnows/eatnows-plugins"; // claude plugin marketplace add 에 넘길 소스(GitHub owner/repo · URL · 경로)
-const MARKET_NAME = "eatnows-plugins"; // .claude-plugin/marketplace.json 의 name
+const MARKET_NAME = "elp", PLUGIN = "elp"; // .claude-plugin/marketplace.json 의 name 과 플러그인 name
 const DRY = bool("--dry-run"), YES = bool("--yes", "-y"), REMOVE_OLD = bool("--remove-old");
 const names = rest;
 
@@ -95,15 +95,16 @@ const ask = (q) => canned ? (console.log(q), Promise.resolve(isYes(canned.shift(
 const tty = () => canned || (process.stdin.isTTY && process.stdout.isTTY);
 const declined = new Set(); // 확인에서 n 으로 건너뛴 skill. 의존성도 만들지 않는다
 
-// Claude: `claude plugin ...` 명령으로 skill 을 플러그인 설치한다. 돌려주는 값 = 복사하지 않아도 되는 skill 이름 집합.
-// 명령은 보여 주고 확인받은 뒤에만 실행하고, claude 가 없거나 명령이 실패하면 그 skill 은 집합에서 빠져 폴더 복사로 폴백한다.
+// Claude: `claude plugin ...` 명령으로 모든 skill 이 담긴 플러그인 하나를 설치한다. 돌려주는 값 = 복사하지 않아도 되는 skill 이름 집합.
+// 명령은 보여 주고 확인받은 뒤에만 실행하고, claude 가 없거나 명령이 실패하면 빈 집합을 돌려줘 선택한 skill 만 폴더 복사로 폴백한다.
 // (~/.claude/plugins/* · settings.json 은 claude 가 쓴다. 이 CLI 는 직접 쓰지 않는다.)
 async function installPlugins(list) {
   const scope = g ? "user" : "project";
-  const cmds = [["marketplace", "add", MARKET, ...(g ? [] : ["--scope", "project"])], ["marketplace", "update", MARKET_NAME], ...list.map((n) => ["install", `${n}@${MARKET_NAME}`, "-s", scope])];
+  const cmds = [["marketplace", "add", MARKET, ...(g ? [] : ["--scope", "project"])], ["marketplace", "update", MARKET_NAME], ["install", `${PLUGIN}@${MARKET_NAME}`, "-s", scope]];
   console.log(`claude: 플러그인으로 설치 (범위 ${scope}). 실행할 명령:`);
   for (const c of cmds) console.log("  $ claude plugin", c.join(" "));
-  console.log(`  ※ 호출명에 플러그인 이름이 붙는다: ${list.map((n) => `/${n}:${n}`).join(" ")}. 같은 skill 이 .claude/skills 에 복사본으로도 있으면 둘 다 로드돼 트리거가 겹칠 수 있다.`);
+  console.log(`  ※ 플러그인 ${PLUGIN} 는 고른 skill 과 상관없이 전부 설치한다: ${skills.join(", ")}`);
+  console.log(`  ※ 호출명에 플러그인 이름이 붙는다: ${skills.map((n) => `/${PLUGIN}:${n}`).join(" ")}. 같은 skill 이 .claude/skills 에 복사본으로도 있으면 둘 다 로드돼 트리거가 겹칠 수 있다.`);
   if (MARKET !== "eatnows/eatnows-plugins") console.log(`  ! 같은 이름(${MARKET_NAME})의 마켓플레이스가 이미 다른 소스로 있으면 claude 가 소스를 ${MARKET} 로 바꾼다(이미 설치한 플러그인도 그 소스에서 갱신). 되돌리려면 이전 소스로 다시 add.`);
   const missing = spawnSync("claude", ["--version"], { stdio: "ignore" }).error;
   if (missing) { console.log("  ! claude 명령을 찾을 수 없음 → 폴더 복사로 폴백"); return new Set(); }
@@ -115,17 +116,16 @@ async function installPlugins(list) {
   const run = (c) => spawnSync("claude", ["plugin", ...c], { stdio: "inherit" }).status === 0;
   if (!run(cmds[0])) { console.log("  ! 마켓플레이스 등록 실패 → 폴더 복사로 폴백"); return new Set(); }
   if (!run(cmds[1])) console.log("  ! 마켓플레이스 갱신 실패(계속 진행)");
-  const done = new Set();
-  for (const [i, n] of list.entries()) { if (run(cmds[i + 2])) done.add(n); else console.log(`  ! ${n} 플러그인 설치 실패 → 폴더 복사로 폴백`); }
-  await oldCopies(done);
-  return done;
+  if (!run(cmds[2])) { console.log("  ! 플러그인 설치 실패 → 폴더 복사로 폴백"); return new Set(); }
+  await oldCopies(skills); // 플러그인이 전부 담으므로 고르지 않은 skill 의 복사본도 겹친다
+  return new Set(list);
 }
 
 // 플러그인으로 설치한 skill 과 같은 이름의 폴더 복사본을 알린다. 지우려면 --remove-old 와 별도 확인(--yes 로도 자동 수락하지 않음)이 모두 필요하다.
-async function oldCopies(done) {
+async function oldCopies(installed) {
   const dirs = [join(base, ".claude/skills")]; // 설치 범위와 같은 폴더만 (--global → ~, 아니면 현재 폴더). 다른 범위의 복사본은 건드리지 않는다
-  const found = [...done].flatMap((n) => dirs.map((d) => join(d, n))).filter((p) => existsSync(join(p, "SKILL.md")));
-  const other = [...done].map((n) => join(g ? process.cwd() : homedir(), ".claude/skills", n)).filter((p) => base !== (g ? process.cwd() : homedir()) && existsSync(join(p, "SKILL.md")));
+  const found = installed.flatMap((n) => dirs.map((d) => join(d, n))).filter((p) => existsSync(join(p, "SKILL.md")));
+  const other = installed.map((n) => join(g ? process.cwd() : homedir(), ".claude/skills", n)).filter((p) => base !== (g ? process.cwd() : homedir()) && existsSync(join(p, "SKILL.md")));
   if (other.length) console.log("참고: 다른 범위에도 같은 이름의 복사본이 있다(지우지 않음):\n" + other.map((p) => "  - " + p).join("\n"));
   if (!found.length) return;
   console.log("기존 폴더 복사본 (이 CLI 가 설치했는지는 알 수 없고, 이름과 SKILL.md 로만 찾음):");

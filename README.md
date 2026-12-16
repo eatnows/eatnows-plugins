@@ -32,12 +32,12 @@ rule 은 플러그인에 담을 수 없어(로드되지 않는다) Claude 도 �
 
 ### Claude: 플러그인 설치
 
-skill 하나가 플러그인 하나다(`.claude-plugin/marketplace.json` 이 `skills/<이름>` 폴더를 그대로 가리킨다 — 복제본 없음). `add <이름> --agent claude` 는 아래 명령을 **먼저 보여 주고, 확인(`y`)을 받은 뒤** 실행한다.
+플러그인 `elp` 하나에 모든 skill 이 담긴다(`.claude-plugin/marketplace.json` 이 repo 루트를 가리키고 `skills/` 를 그대로 읽는다 — 복제본 없음). 그래서 `add <이름> --agent claude` 는 일부만 골라도 **전부 설치**하며, 실행 전에 그렇게 알린다. 골라서 설치하려면 `--format copy`. `add` 는 아래 명령을 **먼저 보여 주고, 확인(`y`)을 받은 뒤** 실행한다.
 
 ```bash
 claude plugin marketplace add eatnows/eatnows-plugins --scope project   # --global 이면 --scope 없이(user)
-claude plugin marketplace update eatnows-plugins
-claude plugin install <이름>@eatnows-plugins -s project      # --global 이면 -s user
+claude plugin marketplace update elp
+claude plugin install elp@elp -s project                     # --global 이면 -s user
 
 # project 범위는 `.claude/settings.json` 에 마켓플레이스 선언(`extraKnownMarketplaces`)과 `enabledPlugins` 가 함께 들어가 커밋해 팀이 공유할 수 있다
 ```
@@ -48,25 +48,35 @@ claude plugin install <이름>@eatnows-plugins -s project      # --global 이면
 | `--dry-run` | 실행할 명령 · 복사할 경로만 출력하고 아무것도 하지 않는다(모든 agent 공통) |
 | `--yes`, `-y` | 명령 확인 프롬프트를 건너뛴다. 기존 복사본 삭제까지 수락하지는 않는다 |
 | `--remove-old` | 같은 이름의 기존 복사본을 지울 후보로 올린다(아래). 삭제 확인은 따로 받는다 |
-| `--marketplace <소스>` | 마켓플레이스 소스 바꾸기(기본 `eatnows/eatnows-plugins`). 로컬 경로를 주면 그 폴더에서 바로 로드되므로, 임시 폴더(예: npx 캐시)는 주지 않는다. 같은 이름(`eatnows-plugins`)으로 이미 다른 소스가 등록돼 있으면 claude 가 소스를 조용히 바꾸고 설치한 플러그인도 새 소스에서 갱신하니 주의. `--marketplace` 를 준 경우에만 실행 전에 경고를 출력하고, 기존 소스와 비교하지는 않는다(범위가 달라도 같은 이름이면 바뀔 수 있다). 로컬 경로를 project 범위로 쓰면 그 절대 경로가 커밋 대상 `.claude/settings.json` 에 들어간다 |
+| `--marketplace <소스>` | 마켓플레이스 소스 바꾸기(기본 `eatnows/eatnows-plugins`). 로컬 경로를 주면 그 폴더에서 바로 로드되므로, 임시 폴더(예: npx 캐시)는 주지 않는다. 같은 이름(`elp`)으로 이미 다른 소스가 등록돼 있으면 claude 가 소스를 조용히 바꾸고 설치한 플러그인도 새 소스에서 갱신하니 주의. `--marketplace` 를 준 경우에만 실행 전에 경고를 출력하고, 기존 소스와 비교하지는 않는다(범위가 달라도 같은 이름이면 바뀔 수 있다). 로컬 경로를 project 범위로 쓰면 그 절대 경로가 커밋 대상 `.claude/settings.json` 에 들어간다 |
 
-폴더 복사로 **폴백**하는 경우(폴백했다고 출력한다): `claude` 명령이 없을 때 · 마켓플레이스 등록이 실패했을 때 · 그 skill 의 `install` 이 실패했을 때 · 터미널이 아니고 `--yes` 도 없어서 확인을 받을 수 없을 때(파이프 · CI 는 예전과 같이 복사). 확인에 `n` 이면 실행도 복사도 외부 의존성(`herdr` 등) 생성도 하지 않는다. 이 CLI 는 `~/.claude/plugins/*` 나 `settings.json` 을 직접 쓰지 않는다 — 그건 `claude` 가 쓴다.
+폴더 복사로 **폴백**하는 경우(폴백했다고 출력한다): `claude` 명령이 없을 때 · 마켓플레이스 등록이 실패했을 때 · 플러그인 `install` 이 실패했을 때 · 터미널이 아니고 `--yes` 도 없어서 확인을 받을 수 없을 때(파이프 · CI 는 예전과 같이 복사). 확인에 `n` 이면 실행도 복사도 외부 의존성(`herdr` 등) 생성도 하지 않는다. 이 CLI 는 `~/.claude/plugins/*` 나 `settings.json` 을 직접 쓰지 않는다 — 그건 `claude` 가 쓴다.
 
-**호출 이름.** 플러그인으로 설치한 skill 은 `/<플러그인>:<skill>` 로 부른다(플러그인 이름 = skill 이름이라 `/worklog:worklog`, `/herdr-orchestrate:herdr-orchestrate`). 복사본은 `/worklog`. skill 끼리 서로 부르는 대목은 어느 쪽 이름이든 읽히게 적혀 있다.
+**호출 이름.** 플러그인으로 설치한 skill 은 `/elp:<skill>` 로 부른다(`/elp:worklog`, `/elp:herdr-orchestrate`, `/elp:herdr-orchestrate-low`, `/elp:architecture-map`). 복사본은 `/worklog`. skill 끼리 서로 부르는 대목은 어느 쪽 이름이든 읽히게 적혀 있다.
 
-**기존 복사본.** 같은 skill 이 설치 범위와 같은 폴더(project → `.claude/skills/<이름>`, `--global` → `~/.claude/skills/<이름>`)에 이미 있으면 설치 뒤에 경로를 알려 준다(이 CLI 가 설치한 것인지는 기록이 없어 이름과 `SKILL.md` 로만 찾는다). 같은 이름을 두 방식으로 두면 둘 다 로드돼 충돌은 없지만 트리거가 겹칠 수 있다. 지우려면 `--remove-old` 를 붙이면 되고, 그래도 경로를 보여 주고 `[y/N]` 를 따로 묻는다(터미널이 아니면 지우지 않는다). 다른 범위의 복사본(예: project 설치 때의 `~/.claude/skills`)은 "참고"로 경로만 알리고 지우지 않는다.
+**기존 복사본.** 플러그인에 담긴 skill(고르지 않은 것 포함)이 설치 범위와 같은 폴더(project → `.claude/skills/<이름>`, `--global` → `~/.claude/skills/<이름>`)에 이미 있으면 설치 뒤에 경로를 알려 준다(이 CLI 가 설치한 것인지는 기록이 없어 이름과 `SKILL.md` 로만 찾는다). 같은 이름을 두 방식으로 두면 둘 다 로드돼 충돌은 없지만 트리거가 겹칠 수 있다. 지우려면 `--remove-old` 를 붙이면 되고, 그래도 경로를 보여 주고 `[y/N]` 를 따로 묻는다(터미널이 아니면 지우지 않는다). 다른 범위의 복사본(예: project 설치 때의 `~/.claude/skills`)은 "참고"로 경로만 알리고 지우지 않는다.
 
 **갱신 · 제거.**
 
 ```bash
-claude plugin marketplace update eatnows-plugins           # 목록 새로 받기
-claude plugin update <이름>@eatnows-plugins -s project     # 갱신 (재시작 필요, -s 는 설치한 범위)
-claude plugin uninstall <이름>@eatnows-plugins -s project  # 제거
+claude plugin marketplace update elp           # 목록 새로 받기
+claude plugin update elp@elp -s project     # 갱신 (재시작 필요, -s 는 설치한 범위)
+claude plugin uninstall elp@elp -s project  # 제거(모든 skill)
 ```
 
 버전은 `marketplace.json` 에 적지 않는다. 적지 않으면 repo 의 커밋 SHA 가 버전이라 커밋마다 `update` 가 새 내용을 받는다(적으면 그 문자열이 바뀔 때만 갱신된다 — 일일이 올려야 하므로 쓰지 않는다). 이 CLI 에는 `remove` 가 없다.
 
-**마이그레이션(복사본 → 플러그인).** `add <이름> --agent claude --remove-old` 한 번이면 플러그인을 설치하고 기존 복사본 삭제를 확인한다. 손으로 하려면 `claude plugin install <이름>@eatnows-plugins -s user` 후 `rm -r ~/.claude/skills/<이름>`. 되돌리려면 `uninstall` 후 `add <이름> --agent claude --format copy`.
+**마이그레이션(복사본 → 플러그인).** `add <이름> --agent claude --remove-old` 한 번이면 플러그인을 설치하고 기존 복사본 삭제를 확인한다. 손으로 하려면 `claude plugin install elp@elp -s user` 후 `rm -r ~/.claude/skills/<이름>`. 되돌리려면 `uninstall` 후 `add <이름> --agent claude --format copy`.
+
+**옛 이름에서 옮기기.** 예전에 `<이름>@eatnows-plugins` 로 설치했다면 옛 플러그인과 마켓플레이스를 지우고 다시 설치한다. 그대로 두면 같은 skill 이 두 번 로드될 수 있다.
+
+```bash
+claude plugin uninstall <이름>@eatnows-plugins -s user     # 설치한 skill 마다, -s 는 설치한 범위(user · project)
+claude plugin marketplace remove eatnows-plugins
+npx github:eatnows/eatnows-plugins add <이름> --agent claude --global   # project 범위였다면 --global 없이
+```
+
+project 범위였다면 `.claude/settings.json` 에 `eatnows-plugins` 항목이 남았는지 확인해 지운다.
 
 ## 들어 있는 skill
 
@@ -100,7 +110,7 @@ npx github:eatnows/eatnows-plugins add worklog
 
 - `skills/<이름>/SKILL.md` — skill 본문. 같은 폴더의 `scripts/` 등도 함께 복사된다.
 - `rules/<이름>.md` — rule. 첫머리에 `description:` frontmatter.
-- `.claude-plugin/marketplace.json` — Claude 플러그인 목록. skill 을 추가하면 여기에도 한 줄 넣는다(`node --test` 가 `skills/` 와 맞는지 검사한다).
+- `.claude-plugin/marketplace.json` — Claude 플러그인 목록. 플러그인 `elp` 하나가 `skills/` 전체를 담으므로 skill 을 추가해도 고칠 것이 없다.
 - `skills/<이름>/requires.json` — 의존성(선택).
 
 ```json
