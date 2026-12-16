@@ -32,7 +32,7 @@ rule 은 플러그인에 담을 수 없어(로드되지 않는다) Claude 도 �
 
 ### Claude: 플러그인 설치
 
-플러그인 `elp` 하나에 모든 skill 이 담긴다(`.claude-plugin/marketplace.json` 이 repo 루트를 가리키고 `skills/` 를 그대로 읽는다 — 복제본 없음). 그래서 `add <이름> --agent claude` 는 일부만 골라도 **전부 설치**하며, 실행 전에 그렇게 알린다. 골라서 설치하려면 `--format copy`. `add` 는 아래 명령을 **먼저 보여 주고, 확인(`y`)을 받은 뒤** 실행한다.
+플러그인 `elp` 하나에 모든 skill 이 담긴다(`.claude-plugin/marketplace.json` 이 repo 루트를 가리키고 `skills/` 를 그대로 읽는다 — 복제본 없음). 그래서 `add <이름> --agent claude` 는 일부만 골라도 **전부 설치**하며, 실행 전에 그렇게 알린다. 외부 의존성(`herdr` 등)도 전체 skill 몫을 만든다. 골라서 설치하려면 `--format copy`. `add` 는 아래 명령을 **먼저 보여 주고, 확인(`y`)을 받은 뒤** 실행한다.
 
 ```bash
 claude plugin marketplace add eatnows/eatnows-plugins --scope project   # --global 이면 --scope 없이(user)
@@ -54,7 +54,7 @@ claude plugin install elp@elp -s project                     # --global 이면 -
 
 **호출 이름.** 플러그인으로 설치한 skill 은 `/elp:<skill>` 로 부른다(`/elp:worklog`, `/elp:herdr-orchestrate`, `/elp:herdr-orchestrate-low`, `/elp:architecture-map`). 복사본은 `/worklog`. skill 끼리 서로 부르는 대목은 어느 쪽 이름이든 읽히게 적혀 있다.
 
-**기존 복사본.** 플러그인에 담긴 skill(고르지 않은 것 포함)이 설치 범위와 같은 폴더(project → `.claude/skills/<이름>`, `--global` → `~/.claude/skills/<이름>`)에 이미 있으면 설치 뒤에 경로를 알려 준다(이 CLI 가 설치한 것인지는 기록이 없어 이름과 `SKILL.md` 로만 찾는다). 같은 이름을 두 방식으로 두면 둘 다 로드돼 충돌은 없지만 트리거가 겹칠 수 있다. 지우려면 `--remove-old` 를 붙이면 되고, 그래도 경로를 보여 주고 `[y/N]` 를 따로 묻는다(터미널이 아니면 지우지 않는다). 다른 범위의 복사본(예: project 설치 때의 `~/.claude/skills`)은 "참고"로 경로만 알리고 지우지 않는다.
+**기존 복사본.** 고른 skill 이 설치 범위와 같은 폴더(project → `.claude/skills/<이름>`, `--global` → `~/.claude/skills/<이름>`)에 이미 있으면 설치 뒤에 경로를 알려 준다(이 CLI 가 설치한 것인지는 기록이 없어 이름과 `SKILL.md` 로만 찾는다). 같은 이름을 두 방식으로 두면 둘 다 로드돼 충돌은 없지만 트리거가 겹칠 수 있다. 지우려면 `--remove-old` 를 붙이면 되고, 그래도 경로를 보여 주고 `[y/N]` 를 따로 묻는다(터미널이 아니면 지우지 않는다). 고르지 않았지만 플러그인에 담겨 겹치는 복사본도 경로만 알리고 지우지 않는다. 다른 범위의 복사본(예: project 설치 때의 `~/.claude/skills`)은 "참고"로 경로만 알리고 지우지 않는다.
 
 **갱신 · 제거.**
 
