@@ -30,7 +30,7 @@ test("dry-run: claude 는 claude plugin 명령을 그대로 출력하고 아무�
   const s = sandbox();
   const r = s.run(["add", "worklog", "--agent", "claude", "--dry-run"]);
   assert.equal(r.status, 0);
-  for (const c of ["claude plugin marketplace add eatnows/eatnows-plugins --scope project", "claude plugin marketplace update eatnows-plugins", "claude plugin install worklog@eatnows-plugins -s project"])
+  for (const c of ["claude plugin marketplace add eatnows/eatnows-plugins --scope project", "claude plugin marketplace update elp", "claude plugin install elp@elp -s project"])
     assert.ok(r.stdout.includes(`$ ${c}\n`), c);
   assert.deepEqual(s.calls(), []);
   assert.deepEqual(readdirSync(s.cwd), []);
@@ -39,14 +39,14 @@ test("dry-run: claude 는 claude plugin 명령을 그대로 출력하고 아무�
 test("--global 이면 -s user, --marketplace 는 소스로 넘어간다", () => {
   const r = sandbox().run(["add", "worklog", "--agent", "claude", "--dry-run", "--global", "--marketplace", "/some/path"]);
   assert.ok(r.stdout.includes("$ claude plugin marketplace add /some/path\n"));
-  assert.ok(r.stdout.includes("install worklog@eatnows-plugins -s user\n"));
+  assert.ok(r.stdout.includes("install elp@elp -s user\n"));
 });
 
 test("--yes: 명령을 실행하고 claude 는 폴더를 복사하지 않는다", () => {
   const s = sandbox();
   const r = s.run(["add", "worklog", "--agent", "claude", "--yes"]);
   assert.equal(r.status, 0);
-  assert.deepEqual(s.calls(), ["plugin marketplace add eatnows/eatnows-plugins --scope project", "plugin marketplace update eatnows-plugins", "plugin install worklog@eatnows-plugins -s project"]);
+  assert.deepEqual(s.calls(), ["plugin marketplace add eatnows/eatnows-plugins --scope project", "plugin marketplace update elp", "plugin install elp@elp -s project"]);
   assert.ok(!s.has(".claude/skills/worklog"));
 });
 
@@ -66,11 +66,23 @@ test("claude 바이너리가 없으면 폴더 복사로 폴백", () => {
   assert.ok(s.has(".claude/skills/worklog/SKILL.md"));
 });
 
-test("install 이 실패한 skill 만 복사로 폴백", () => {
+test("install 이 실패하면 선택한 skill 만 복사로 폴백", () => {
   const s = sandbox();
-  s.run(["add", "worklog", "architecture-map", "--agent", "claude", "--yes"], { FAIL_ON: "architecture-map@" });
-  assert.ok(!s.has(".claude/skills/worklog"));
-  assert.ok(s.has(".claude/skills/architecture-map/SKILL.md"));
+  s.run(["add", "worklog", "--agent", "claude", "--yes"], { FAIL_ON: "elp@elp" });
+  assert.deepEqual(readdirSync(join(s.cwd, ".claude/skills")), ["worklog"]);
+});
+
+test("실행 전에 전체 설치를 알린다", () => {
+  const r = sandbox().run(["add", "worklog", "--agent", "claude", "--dry-run"]);
+  assert.match(r.stdout, /전부 설치한다: .*architecture-map/);
+});
+
+test("--remove-old 는 고르지 않은 skill 의 복사본도 대상, elp 에 없는 것은 남긴다", () => {
+  const s = sandbox();
+  for (const n of ["architecture-map", "mine"]) { mkdirSync(join(s.cwd, ".claude/skills", n), { recursive: true }); writeFileSync(join(s.cwd, ".claude/skills", n, "SKILL.md"), "old"); }
+  s.run(["add", "worklog", "--agent", "claude", "--remove-old"], { EATNOWS_ANSWERS: "y,y" });
+  assert.ok(!s.has(".claude/skills/architecture-map"));
+  assert.ok(s.has(".claude/skills/mine/SKILL.md"));
 });
 
 test("--format copy 는 claude plugin 을 부르지 않는다", () => {
@@ -110,9 +122,9 @@ test("--marketplace 로 소스를 바꾸면 덮어쓰기 경고, 기본 소스�
   assert.doesNotMatch(sandbox().run(["add", "worklog", "--agent", "claude", "--dry-run"]).stdout, /소스를/);
 });
 
-test("호출명 안내에 설치하는 skill 이 전부 나온다", () => {
+test("호출명 안내는 /elp:<skill>", () => {
   const r = sandbox().run(["add", "worklog", "architecture-map", "--agent", "claude", "--dry-run"]);
-  assert.ok(r.stdout.includes("/worklog:worklog /architecture-map:architecture-map"));
+  assert.ok(r.stdout.includes("/elp:worklog"));
 });
 
 test("플래그 값이 없거나 다른 플래그면 삼키지 않고 멈춘다(복사 · 변경 없음)", () => {
@@ -190,10 +202,9 @@ test("알 수 없는 --format 은 오류", () => {
   assert.equal(r.status, 1);
 });
 
-test(".claude-plugin/marketplace.json 이 skills/ 와 일치한다", () => {
+test(".claude-plugin/marketplace.json 은 skills/ 전부를 담은 elp 플러그인 하나", () => {
   const m = JSON.parse(readFileSync(join(root, ".claude-plugin/marketplace.json"), "utf8"));
-  const dirs = readdirSync(join(root, "skills")).sort();
-  assert.deepEqual(m.plugins.map((p) => p.name).sort(), dirs);
-  for (const p of m.plugins) assert.equal(p.source, `./skills/${p.name}`);
-  assert.ok(m.plugins.every((p) => !("version" in p)), "version 은 적지 않는다(커밋 SHA 로 갱신)");
+  assert.equal(m.name, "elp");
+  assert.deepEqual(m.plugins.map((p) => [p.name, p.source]), [["elp", "./"]]);
+  assert.ok(!("version" in m.plugins[0]), "version 은 적지 않는다(커밋 SHA 로 갱신)");
 });
