@@ -32,7 +32,7 @@ fi
 case "$kind:$tier" in # per-tier model family candidates (earlier wins — if not on the account, the next family) and the default id used when the lookup fails. kinds not in the table get no model attached.
   claude:top) chain=opus;   tier_model=opus ;;               claude:std) chain=sonnet; tier_model=sonnet ;;
   codex:top)  chain="astra sol terra"; tier_model=gpt-6-astra ;;   codex:std)  chain="terra luna"; tier_model=gpt-6.1-terra ;;
-  agy:top)    chain="carbon neon hydrogen"; tier_model=gemini-4-carbon ;;   agy:std) chain="neon hydrogen"; tier_model=gemini-4-neon ;;
+  agy:top)    chain="carbon neon helium"; tier_model=gemini-4-carbon ;;   agy:std) chain="neon helium"; tier_model=gemini-4-neon ;;
   *) chain=; tier_model= ;;
 esac
 
