@@ -378,6 +378,7 @@ Only if worklog's config exists (`WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/
 - **Main** writes **`worklog: <key> · <note path>`** on the board. It does not open the note.
 - **Later commits** (review fixes) don't change the note. Only a big change of fact (a revert, a PR closed without merge) gets a fix instruction to the writer.
 - **No PR** (lookups · analysis · research) — put the same instruction in the brief; the session writes it with its final report.
+- **Data sessions only** (lookups · analysis) — no note. Only if the user asks for one, main writes it from the conclusion it already has.
 - **Fallback** — if the writer has no worklog skill or isn't Claude (codex etc.), main invokes worklog itself from its report.
 - A failure doesn't block. One line in the report: **`log failed:`** `<reason>`.
 
