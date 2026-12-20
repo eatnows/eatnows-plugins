@@ -1,6 +1,6 @@
 ---
 name: worklog
-description: 끝난 작업의 기록(무엇을 왜 했나 · 결과 · 변경(PR/커밋/파일) · 검증 · 결정과 기각한 안 · 미결 · 참여 도구 · 날짜)을 사용자가 설정한 문서 앱(obsidian · 일반 markdown 폴더, 그 밖의 앱은 backends/ 에 파일을 추가해 확장)에 노트로 남긴다. 저장 위치 · 파일명 · 언어 · 태그는 사용자별 설정 파일 하나(~/.config/worklog/config.json)로 정한다. 설정이 없으면 기록하지 않고 먼저 어디에 남길지 묻는다. PARA 레이아웃이면 노트의 상태(active · done)를 두고 끝난 노트를 Archives 로 옮긴다. 사용자가 "작업 기록 남겨줘", "worklog", "회고 노트 써줘" 라고 하거나 다른 skill 이 작업 완료 단계에서 호출할 때 사용한다.
+description: Saves a record of finished work (what was done and why · result · changes (PR/commit/file) · verification · decisions and rejected options · open items · participating tools · date) as a note in the document app the user configured (obsidian · a plain markdown folder; other apps are supported by adding a file under backends/). Save location · file name · language · tags are set by a single per-user config file (~/.config/worklog/config.json). If there is no config, it writes nothing and first asks where to save. With a PARA layout, notes carry a status (active · done) and finished notes are moved to Archives. Use when the user says "작업 기록 남겨줘" (leave a work record), "worklog", "회고 노트 써줘" (write a retrospective note), or when another skill calls it at its work-completion step.
 hooks:
   PostToolUse:
     - matcher: "Bash"
@@ -10,13 +10,13 @@ hooks:
           timeout: 10
 ---
 
-# worklog — 작업 기록
+# worklog — work record
 
-작업 하나를 문서 앱에 노트 한 개로 남긴다. **사용자 로컬 기록**이지 외부 게시가 아니다. 단, 외부 서비스 백엔드(Notion 등)는 게시와 같으므로 사용자 확인이 필요하다(`backends/CONTRACT.md`). 특정 skill 에 의존하지 않는다 — 사용자가 직접 부르거나, 다른 skill 이 완료 단계에서 부른다(예: 오케스트레이션 skill 이 작업 완료 때 호출).
+Saves one piece of work as one note in a document app. It is a **local record for the user**, not external publishing. However, an external-service backend (Notion, etc.) is the same as publishing, so it needs user confirmation (`backends/CONTRACT.md`). It does not depend on any particular skill — the user calls it directly, or another skill calls it at its completion step (e.g. an orchestration skill calls it when a task is done).
 
-## 1. 설정 읽기
+## 1. Reading the config
 
-위치(앞이 우선): 환경변수 `WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/config.json` → `~/.config/worklog/config.json`.
+Location (earlier wins): environment variable `WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/config.json` → `~/.config/worklog/config.json`.
 
 ```json
 {
@@ -36,116 +36,116 @@ hooks:
 }
 ```
 
-| 키 | 뜻 | 기본 |
+| Key | Meaning | Default |
 |---|---|---|
-| `backend` | `backends/<이름>.md` 의 이름. 지금은 `obsidian` · `markdown` | **필수** |
-| `root` | 노트의 최상위 폴더 — obsidian 이면 볼트 경로 | **필수** |
-| `folder` | `root` 안의 하위 폴더. 아래 `path` 의 앞에 붙는다(없으면 `root` 바로 아래) | `""` |
-| `language` | 노트 본문 언어 `ko` · `en` | `ko` |
-| `tagPrefix` | 태그 접두사(`worklog` → `worklog/done`). 빈 문자열이면 접두사 없음 | `worklog` |
-| `layout` | 분류 · 배치 기준(§3). 없으면 `flat` + `entry` | flat · entry |
-| `defaults` | 호출자가 안 넘긴 `category` · `name` · `domain` 의 기본값 | 없음 |
-| `layout.dateIndex` | 날짜 인덱스를 켠다: `{ "folder": "Daily" }` — 노트는 그대로 두고, 작업마다 링크 파일을 `<folder>/연/월/일/` 에 둬 프로젝트를 가로지르는 날짜별 보기를 만든다(§4 날짜 인덱스). 켜는 것 자체가 사용자 확인이다 | 꺼짐 |
+| `backend` | The name in `backends/<name>.md`. Currently `obsidian` · `markdown` | **Required** |
+| `root` | Top-level folder for notes — for obsidian, the vault path | **Required** |
+| `folder` | Subfolder inside `root`. Prefixed to `path` below (if absent, directly under `root`) | `""` |
+| `language` | Note body language `ko` · `en` | `ko` |
+| `tagPrefix` | Tag prefix (`worklog` → `worklog/done`). An empty string means no prefix | `worklog` |
+| `layout` | Classification · placement rules (§3). If absent, `flat` + `entry` | flat · entry |
+| `defaults` | Default values for `category` · `name` · `domain` when the caller does not pass them | none |
+| `layout.dateIndex` | Turns on the date index: `{ "folder": "Daily" }` — leaves notes where they are and puts a link file per task in `<folder>/year/month/day/`, building a by-date view that cuts across projects (§4 Date index). Turning it on is itself the user's confirmation | off |
 
-필수는 `backend` · `root` 둘뿐이고 나머지는 모두 생략할 수 있다(표의 기본값 적용). 최소 설정:
+Only `backend` · `root` are required; everything else can be omitted (the defaults in the table apply). Minimal config:
 
 ```json
 { "backend": "markdown", "root": "~/Documents/Notes" }
 ```
 
-- 경로는 앞의 `~` 와 `$VAR` · `${VAR}` 만 펼친다(그 밖의 셸 확장 없음). 펼친 결과가 절대경로가 아니면 중단하고 묻는다.
-- 코드와 이 문서에는 특정인의 경로를 두지 않는다. 경로는 항상 설정에서만 온다.
-- `backend` 에 해당하는 `backends/<이름>.md` 가 없으면 기록하지 않고 알린다.
+- Paths expand only a leading `~` and `$VAR` · `${VAR}` (no other shell expansion). If the expanded result is not an absolute path, stop and ask.
+- Do not put any specific person's paths in the code or this document. Paths always come only from the config.
+- If there is no `backends/<name>.md` matching `backend`, do not write the record; report it.
 
-## 2. 첫 설정 (설정 파일이 없을 때)
+## 2. First-time setup (when there is no config file)
 
-기록을 쓰지 않는다. 사용자에게 일반 질문으로 묻는다: 어떤 문서 앱(obsidian · markdown 폴더)인지, `root`, 하위 폴더, 언어, 그리고 **어떻게 분류해서 저장할지**(PARA · 날짜 폴더 · 한 폴더에 평평하게 · 직접 정의; PARA 에는 날짜 인덱스를 선택으로 더할 수 있다). 고른 프리셋의 기본 설정(§3)을 보여 주고 확인받은 뒤 설정 파일을 만든다(설정 파일의 상위 폴더만 `mkdir -p`). 값은 사용자가 말한 것만 쓴다 — 기본값을 대신 정하거나 추측해서 채우지 않는다.
+Do not write the record. Ask the user ordinary questions: which document app (obsidian · markdown folder), `root`, subfolder, language, and **how to classify and store notes** (PARA · date folders · flat in one folder · custom definition; a date index can optionally be added to PARA). Show the default config for the chosen preset (§3), get confirmation, then create the config file (`mkdir -p` only the config file's parent folder). Use only values the user stated — do not decide defaults on their behalf or fill anything in by guessing.
 
-**다른 세션이 대신 호출한 경우.** 호출자가 입력에 `approvedBy: user` 와 사용자가 정한 값(`firstSetup` 객체: `backend` · `root` · 선택 키)을 명시하면 질문 없이 그 값으로 설정 파일을 쓰고, 쓴 값을 보고에 그대로 적는다. 명시가 없으면 사용자에게 직접 묻는다. 승인은 사용자가 실제로 말한 값만 — 호출자는 사용자 승인을 꾸며서 넘기면 안 된다.
+**When another session calls on the user's behalf.** If the caller explicitly includes `approvedBy: user` and the values the user decided (a `firstSetup` object: `backend` · `root` · optional keys) in the input, write the config file with those values without asking, and state the written values verbatim in the report. Without that explicit input, ask the user directly. Approval covers only values the user actually stated — the caller must not fabricate user approval and pass it along.
 
-## 3. 레이아웃과 저장 위치
+## 3. Layout and save location
 
-분류 · 배치 기준은 **사용자가 정한다.** PARA 는 프리셋 중 하나일 뿐이다.
+The classification · placement rules are **decided by the user.** PARA is just one of the presets.
 
-| `preset` | `categories` 기본 | `path` 기본 |
+| `preset` | `categories` default | `path` default |
 |---|---|---|
 | `para` | `projects:1-Projects` `areas:2-Areas` `resources:3-Resources` `archives:4-Archives` | `{category}/{name}/{date}-{key}.md` |
-| `date` | 없음 | `{year}/{month}/{date}-{key}.md` |
-| `flat` | 없음 | `{date}-{key}.md` |
-| `custom` | 사용자가 키 · 폴더 이름을 정의 | 사용자가 정의(필수) |
+| `date` | none | `{year}/{month}/{date}-{key}.md` |
+| `flat` | none | `{date}-{key}.md` |
+| `custom` | User defines keys · folder names | User-defined (required) |
 
-프리셋 값은 `categories` · `path` 로 덮어쓸 수 있다(폴더 이름 변경 등).
+Preset values can be overridden with `categories` · `path` (renaming folders, etc.).
 
-**PARA 의 뜻 (`para` 프리셋)**
+**What PARA means (`para` preset)**
 
-| category | 뜻 | 상태(`status`) |
+| category | Meaning | Status (`status`) |
 |---|---|---|
-| `projects` | **끝이 있는** 목표 · 일(릴리스, 이전 작업, 한 번에 끝나는 기능). 진행 중인 노트가 있다 | 있다 |
-| `areas` | **끝없이 유지하는** 책임 영역(운영, 건강, 재무). 진행 중인 노트가 있다 | 있다 |
-| `resources` | 주제 · 참고 자료. 도메인 허브가 여기 산다 | 없다 |
-| `archives` | 끝났거나 쉬는 것. 끝난(`done`) 노트가 `archives/<name>/` 에 모인다(§5 완료 처리) | `done` |
+| `projects` | Goals · work **with an end** (a release, a migration, a feature finished in one go). Has in-progress notes | Yes |
+| `areas` | Areas of responsibility **maintained without end** (operations, health, finances). Has in-progress notes | Yes |
+| `resources` | Topics · reference material. Domain hubs live here | No |
+| `archives` | Things finished or on hold. Finished (`done`) notes gather in `archives/<name>/` (§5 Completion handling) | `done` |
 
-**category 를 정하는 순서** (앞이 우선): ① 호출자가 넘긴 `category` → ② `defaults.category` → ③ `projects` · `areas` 에 같은 `name` 의 폴더가 이미 있는 category → ④ 위가 다 없으면 **묻는다.** 정한 category 가 아닌 쪽(`projects` ↔ `areas`)에 같은 `name` 의 폴더나 허브가 이미 있으면 **쓰기 전에 묻는다**(같은 이름이 두 곳에 갈라지지 않게). `archives/<name>/` 폴더는 노트 하나만 끝나도 생기므로 이 판단의 근거가 아니다.
-묻을 때는 "끝이 있는 일이면 `projects`, 계속 유지하는 일이면 `areas`" 를 기준으로 제안한다. 새 기록을 `resources` · `archives` 에 곧바로 쓰지 않는다 — 사용자가 명시했을 때만(완료 처리의 이동은 §5). 조용히 추측해서 채우지 않는다.
+**Order for deciding the category** (earlier wins): ① the `category` the caller passed → ② `defaults.category` → ③ whichever of `projects` · `areas` already has a folder with the same `name` → ④ if none of the above, **ask.** If a folder or hub with the same `name` already exists on the side other than the decided category (`projects` ↔ `areas`), **ask before writing** (so the same name does not split across two places). An `archives/<name>/` folder appears as soon as a single note is finished, so it is not grounds for this decision.
+When asking, suggest using the criterion "`projects` if the work has an end, `areas` if it is ongoing maintenance". Do not write a new record directly into `resources` · `archives` — only when the user has stated so explicitly (moves by completion handling are §5). Do not silently fill anything in by guessing.
 
-**`path` 변수:** `{date}`(YYYY-MM-DD) `{year}` `{month}` `{day}` `{key}` `{title}` `{category}`(입력 category 키에 대응하는 폴더 이름) `{name}` `{project}` `{area}`(둘 다 `{name}` 의 별칭) `{domain}`(첫 도메인) `{meta.<키>}`(입력 `meta`).
+**`path` variables:** `{date}` (YYYY-MM-DD) `{year}` `{month}` `{day}` `{key}` `{title}` `{category}` (the folder name corresponding to the input category key) `{name}` `{project}` `{area}` (both aliases of `{name}`) `{domain}` (the first domain) `{meta.<key>}` (input `meta`).
 
-**계산 규칙**
-1. 노트 경로 = `root` / `folder` / `path`. 변수에 들어가는 값은 먼저 정리한다 — `/ \ : * ? " < > | # ^ [ ]` 를 지우고, 앞뒤 공백을 자르고, 연속 공백을 하나로(공백은 유지), `.` · `..` 만 남으면 오류. 링크 대상 이름(그래프 절)도 같은 규칙이다.
-2. **모르는 변수, 또는 값이 비어 있는 변수는 오류**다. 빈 문자열로 조용히 쓰지 않는다. 멈추고 사용자에게 묻는다(`defaults` 로 채울 수 있으면 채운다). 입력 `category` 가 `categories` 에 없는 키여도 멈추고 묻는다(`para` 프리셋은 `project` → `projects` 처럼 단수도 받는다).
-3. **경로 이탈 방지.** 계산한 경로가 절대경로이거나 `..` 세그먼트를 포함하거나, 정규화한 결과(존재하는 가장 가까운 상위 폴더는 심볼릭 링크를 푼 실제 경로로)가 `root` 의 실제 경로 밖이면 쓰지 않고 중단한다.
-4. `granularity: daily` 면 `path` 의 마지막 파일명을 `{date}.md` 로 바꾸고, 같은 날의 기록을 그 노트 끝에 `## [<key>] <title>` 섹션으로 덧붙인다(내부 제목은 한 단계 낮춘다). 멱등 키는 이 섹션 제목의 `[<key>]` 다. `entry`(기본)는 기록 하나 = 노트 하나. **`daily` 의 `status` 는 섹션 단위다**(§5 완료 처리).
-5. **폴더 확인.** 계산한 폴더가 **없으면 만들지 않는다.** 경로를 보여 주고 사용자 확인(오타 방지)을 받은 뒤에만 `mkdir -p`. `root` 자체가 없으면 만들지 않고 설정 오류로 알린다. obsidian 이면 `root/.obsidian` 도 본다(없으면 볼트가 아닐 수 있으니 같이 확인).
+**Computation rules**
+1. Note path = `root` / `folder` / `path`. Values that go into variables are sanitized first — remove `/ \ : * ? " < > | # ^ [ ]`, trim leading and trailing whitespace, collapse runs of whitespace into one (whitespace itself is kept); if only `.` · `..` remains, it is an error. Link target names (the graph section) follow the same rule.
+2. **An unknown variable, or a variable whose value is empty, is an error.** Do not silently write it as an empty string. Stop and ask the user (fill it from `defaults` if possible). Also stop and ask if the input `category` is a key not in `categories` (the `para` preset also accepts singulars, like `project` → `projects`).
+3. **Path-escape prevention.** If the computed path is absolute, contains a `..` segment, or its normalized result (with the nearest existing parent folder resolved to its real path through symlinks) is outside the real path of `root`, do not write; stop.
+4. With `granularity: daily`, replace the last file name in `path` with `{date}.md`, and append the same day's records to the end of that note as `## [<key>] <title>` sections (inner headings are demoted one level). The idempotency key is the `[<key>]` in this section heading. `entry` (default) is one record = one note. **For `daily`, `status` is per section** (§5 Completion handling).
+5. **Folder check.** If the computed folder **does not exist, do not create it.** Only `mkdir -p` after showing the path and getting user confirmation (to guard against typos). If `root` itself does not exist, do not create it; report it as a config error. For obsidian, also check `root/.obsidian` (if absent, it may not be a vault, so confirm that too).
 
-**경로 계산 예시** (`root` = `~/Notes`, `folder` = `Worklog`, 날짜 2026-12-13, key=`fix-tax`)
+**Path computation examples** (`root` = `~/Notes`, `folder` = `Worklog`, date 2026-12-13, key=`fix-tax`)
 
-| 설정 · 입력 | 결과 |
+| Config · input | Result |
 |---|---|
 | `para`, category=`projects`, name=`Billing` | `~/Notes/Worklog/1-Projects/Billing/2026-12-13-fix-tax.md` |
 | `date` | `~/Notes/Worklog/2026/12/2026-12-13-fix-tax.md` |
-| `flat`(기본) | `~/Notes/Worklog/2026-12-13-fix-tax.md` |
-| `para`, `daily`, category=`areas`, name=`Health` | `~/Notes/Worklog/2-Areas/Health/2026-12-13.md` (섹션 추가) |
-| `dateIndex.folder`=`Daily`, name=`Billing`, key=`fix-tax`, 위 `para` 노트 | 링크 파일 `~/Notes/Worklog/Daily/2026/12/13/Billing-fix-tax.md` (노트는 그대로 `1-Projects/Billing/…`) |
+| `flat` (default) | `~/Notes/Worklog/2026-12-13-fix-tax.md` |
+| `para`, `daily`, category=`areas`, name=`Health` | `~/Notes/Worklog/2-Areas/Health/2026-12-13.md` (section appended) |
+| `dateIndex.folder`=`Daily`, name=`Billing`, key=`fix-tax`, the `para` note above | Link file `~/Notes/Worklog/Daily/2026/12/13/Billing-fix-tax.md` (the note stays at `1-Projects/Billing/…`) |
 | `custom`, path=`{domain}/{meta.sprint}/{date}-{key}.md`, domain=`backend`, meta.sprint=`s12` | `~/Notes/Worklog/backend/s12/2026-12-13-fix-tax.md` |
-| `para`, name 없음, `defaults.name` 없음 | 오류 — `{name}` 값이 비어 있다, 사용자에게 묻는다 |
-| `path` 에 `{foo}` | 오류 — 모르는 변수 |
-| `path` = `../x/{key}.md` 또는 심볼릭 링크가 `root` 밖을 가리킴 | 중단 — `root` 밖 |
+| `para`, no name, no `defaults.name` | Error — the `{name}` value is empty; ask the user |
+| `{foo}` in `path` | Error — unknown variable |
+| `path` = `../x/{key}.md`, or a symlink pointing outside `root` | Stop — outside `root` |
 
-## 4. 입력 계약
+## 4. Input contract
 
-호출자(skill 이든 사용자든)가 넘긴다.
+The caller (a skill or the user) passes these.
 
-| 항목 | | 노트 위치 |
+| Item | | Location in note |
 |---|---|---|
-| `title` 제목 | 필수 | 제목 |
-| `summary` 무엇을 · 왜 | 필수 | 무엇을 · 왜 |
-| `result` 결과 | 필수 | 결과 |
-| `changes` 변경 — PR · 커밋 · 파일 | 선택 | 변경 |
-| `verification` 검증 — 돌린 것 / 못 돌린 것 | 선택 | 검증 |
-| `decisions` 결정과 기각한 안 | 선택 | 결정과 기각한 안 |
-| `followups` 미결 · 후속 | 선택 | 미결 · 후속 |
-| `participants` 참여자 · 도구 요약 | 선택 | 참여자 · 도구 |
-| `reviews` 코드 리뷰나 검토 결과 — 항목 배열(아래) | 선택 | 리뷰 |
-| `date` | 선택(기본 오늘) | frontmatter |
-| `tags` | 선택 | frontmatter (`tagPrefix/` 붙임) |
-| `links` 관련 링크(외부 URL) | 선택 | 관련 링크 |
-| `key` 멱등 키 | 선택(기본 `title` 에서 만든 kebab-case) | frontmatter |
-| `category` 레이아웃이 정의한 분류 키 | 선택 | frontmatter, 경로 |
-| `name` 분류 안의 이름(PARA 면 프로젝트 · 영역 이름. `project` · `area` 로 넘겨도 됨) | 선택 | frontmatter, 경로, 상단 링크 |
-| `domain` 도메인 · 주제(여럿 가능) | 선택 | frontmatter, 상단 링크, 태그 |
-| `related` 관련 노트(key 또는 노트 이름 목록) | 선택 | frontmatter, 본문 |
-| `status` 이 기록(노트)의 상태 — `active` · `done` | 선택(기본 `active`) | frontmatter `status`, 허브 목록 |
-| `meta` 임의 필드 객체 | 선택 | `path` 변수 `{meta.<키>}`, frontmatter |
+| `title` title | Required | Title |
+| `summary` what · why | Required | What · Why |
+| `result` result | Required | Result |
+| `changes` changes — PRs · commits · files | Optional | Changes |
+| `verification` verification — what was run / what could not be run | Optional | Verification |
+| `decisions` decisions and rejected options | Optional | Decisions · Rejected |
+| `followups` open items · follow-ups | Optional | Open items · Follow-ups |
+| `participants` summary of participants · tools | Optional | Participants · Tools |
+| `reviews` code review or review results — array of items (below) | Optional | Review |
+| `date` | Optional (default today) | frontmatter |
+| `tags` | Optional | frontmatter (with `tagPrefix/` prepended) |
+| `links` related links (external URLs) | Optional | Related links |
+| `key` idempotency key | Optional (default: kebab-case made from `title`) | frontmatter |
+| `category` a classification key defined by the layout | Optional | frontmatter, path |
+| `name` the name within the classification (for PARA, the project · area name; may also be passed as `project` · `area`) | Optional | frontmatter, path, top link |
+| `domain` domain · topic (multiple allowed) | Optional | frontmatter, top link, tags |
+| `related` related notes (list of keys or note names) | Optional | frontmatter, body |
+| `status` the status of this record (note) — `active` · `done` | Optional (default `active`) | frontmatter `status`, hub list |
+| `meta` object of arbitrary fields | Optional | `path` variable `{meta.<key>}`, frontmatter |
 
-`reviews` 항목: `round`(1, 2 …), `reviewer`(도구 · 모델), `verdict`(`approve` · `changes` · `comment`), `findings`(주요 지적 요약 — 각 지적에 처리 `fixed` · `deferred` · `rejected` 와 이유), `notCovered`(검토가 다루지 못한 것).
+`reviews` items: `round` (1, 2 …), `reviewer` (tool · model), `verdict` (`approve` · `changes` · `comment`), `findings` (summary of the main findings — each finding with its handling `fixed` · `deferred` · `rejected` and the reason), `notCovered` (what the review did not cover).
 
-`status: done` 은 **완료 처리 호출**(작업이 끝나 기록을 남긴다는 신호)이다 — 노트를 `done` 으로 쓰고 `archives` 로 보낸다(§5). **`status` 를 생략하면** 새 노트는 `active`, **이미 있는 노트(같은 `key`)는 기존 `status` 와 위치를 그대로 둔다**(`done` 을 `active` 로 되돌리지 않는다). 이미 `done` 이고 `archives` 에 있는 노트에 `done` 이 다시 오면 이동하지 않고 내용만 갱신한다. `done` → `active` 로 되돌리고 `archives` 에서 꺼내는 일은 **사용자가 잘못 완료 처리했다고 명시한 경우에만** 한다(§5 되돌리기). 자동으로는 하지 않고, 그런 명시 없이 온 요청은 바꾸지 않고 알린다. 같은 프로젝트 · 도메인의 **다른 작업**은 되돌리기가 아니라 새 노트다.
+`status: done` is a **completion-handling call** (a signal that the work is finished and the record is being saved) — write the note as `done` and send it to `archives` (§5). **If `status` is omitted**, a new note is `active`, and **an existing note (same `key`) keeps its existing `status` and location as they are** (do not turn `done` back into `active`). If `done` arrives again for a note that is already `done` and in `archives`, do not move it; only update its content. Turning `done` back into `active` and taking it out of `archives` is done **only when the user has explicitly stated it was marked complete by mistake** (§5 Reverting). It is not done automatically; a request arriving without such an explicit statement is left unchanged and reported. **Different work** in the same project · domain is not a revert but a new note.
 
-`prs` 는 PR **전체 URL** 목록이다. 멱등 검색은 URL 또는 PR 번호(`pull/<번호>`)로 grep 한다.
+`prs` is a list of **full PR URLs**. The idempotency search greps by URL or PR number (`pull/<number>`).
 
-필수 항목이 비면 사용자에게 한 번 묻거나, 현재 대화에서 요약해 채운다. **대화 전체를 덤프하지 않는다.** 선택 항목이 없으면 그 섹션은 생략한다. `category` · `name` · `domain` 은 안 넘기면 `defaults` 를 쓰고, 그래도 `path` 에 필요하면 §3-2 대로 묻는다.
+If a required item is empty, ask the user once, or fill it by summarizing from the current conversation. **Do not dump the whole conversation.** If an optional item is absent, omit that section. If `category` · `name` · `domain` are not passed, use `defaults`; if `path` still needs them, ask as in §3-2.
 
-노트 틀(언어는 `language`):
+Note template (language per `language`):
 
 ```markdown
 ---
@@ -156,7 +156,7 @@ status: <active|done>
 category: <category>
 name: <name>
 domain: [<domain>, ...]
-related: [<[[노트]]>, ...]
+related: [<[[note]]>, ...]
 prs: [<PR URL>]
 tags: [<tagPrefix>/done, <tagPrefix>/<domain>]
 ---
@@ -173,9 +173,9 @@ tags: [<tagPrefix>/done, <tagPrefix>/<domain>]
 ## 관련 노트 · 링크
 ```
 
-**상단 링크 줄**(`[[<name>]] · [[<domain>]]`)은 허브 노트가 있는 것만 링크한다. 일부만 있으면 있는 것만, 하나도 없으면 줄을 **통째로 생략**한다(대상 없는 링크 금지).
+**Top link line** (`[[<name>]] · [[<domain>]]`) links only to hub notes that exist. If only some exist, link only those; if none exist, omit the line **entirely** (no links without a target).
 
-섹션 제목(`language` 에 따라):
+Section headings (per `language`):
 
 | ko | en |
 |---|---|
@@ -183,135 +183,135 @@ tags: [<tagPrefix>/done, <tagPrefix>/<domain>]
 | 결과 | Result |
 | 변경 | Changes |
 | 검증 | Verification |
-| 리뷰 (`reviews` 가 있을 때만; 라운드별 소제목 또는 표) | Review |
+| 리뷰 (only when `reviews` is present; a subheading per round, or a table) | Review |
 | 결정과 기각한 안 | Decisions · Rejected |
 | 미결 · 후속 | Open items · Follow-ups |
 | 참여자 · 도구 | Participants · Tools |
 | 관련 노트 · 링크 | Related notes · Links |
 
-값이 없는 frontmatter 필드와 섹션은 생략한다. 위키링크 · 속성 서식은 `backends/<이름>.md` 를 따른다.
+Omit frontmatter fields and sections that have no value. Wikilink · property formatting follows `backends/<name>.md`.
 
-### 그래프 연결 · 허브 노트
+### Graph connections · hub notes
 
-연결은 레이아웃과 독립이다. 같은 이름 · 도메인의 노트가 한 허브로 모이게 상단 링크와 frontmatter 를 넣는다.
+Connections are independent of the layout. Insert the top link and frontmatter so that notes with the same name · domain gather under one hub.
 
-**허브 종류**
+**Hub types**
 
-| 종류 | 위치 | 담는 것 | `status` |
+| Type | Location | Contains | `status` |
 |---|---|---|---|
-| 프로젝트 · 영역 허브 | `path` 에서 `{name}` 이 든 폴더 안 `<이름>.md` — PARA 면 `<category>/<name>/<name>.md` (`{name}` 이 없으면 `root/folder/<이름>.md`). 프로젝트 허브는 노트가 모두 `done` 이 되면 `archives/<name>/<name>.md` 로 옮겨 가므로 **허브를 찾을 때는 `<category>/<name>/` 와 `archives/<name>/` 둘 다 본다** | 개요 · 상태 · 개별 노트 목록(노트별 상태) | **있다** |
-| 도메인 허브 | PARA 면 `<resources>/<도메인>.md`, 그 밖에는 `root/folder/<도메인>.md` | 주제 설명 · 이 도메인의 기록 모음 | 없다 |
+| Project · area hub | `<name>.md` inside the folder in `path` that contains `{name}` — for PARA, `<category>/<name>/<name>.md` (if there is no `{name}`, `root/folder/<name>.md`). A project hub moves to `archives/<name>/<name>.md` once all its notes are `done`, so **when looking for a hub, check both `<category>/<name>/` and `archives/<name>/`** | Overview · status · list of individual notes (status per note) | **Yes** |
+| Domain hub | For PARA, `<resources>/<domain>.md`; otherwise `root/folder/<domain>.md` | Topic description · collection of this domain's records | No |
 
-`layout.hubs.folder` 를 주면 둘 다 `root/<hubs.folder>/<이름>.md` 로 한다. 허브가 놓일 폴더가 없으면 §3-5 대로 확인 후 만든다(예: 처음 쓰는 `3-Resources/`).
+If `layout.hubs.folder` is given, both go to `root/<hubs.folder>/<name>.md`. If the folder where a hub goes does not exist, create it after confirmation as in §3-5 (e.g. a `3-Resources/` being used for the first time).
 
-**허브 속성** (프로젝트 · 영역 허브)
+**Hub properties** (project · area hubs)
 
-| 속성 | 값 |
+| Property | Value |
 |---|---|
-| `title` | 이름 |
-| `status` | `active`(진행 중 노트가 하나라도 있음) · `done`(프로젝트 허브만: 노트가 모두 `done` — `category: archives` 로 고치고 `archives` 로 옮긴다, §5 완료 처리). 영역 허브는 끝없는 책임이라 `done` 으로 가지 않는다. 허브가 처음 만들어질 때 `active`. 다른 값(예: 사용자가 단 `archived`)은 건드리지 않고 그 허브는 갱신하지 않으며 보고한다 |
-| `category` | 허브가 있는 폴더의 category 키(`archives` 로 옮기면 `archives`) |
-| `created` · `updated` | `YYYY-MM-DD`. `updated` 는 이 skill 이 허브를 고칠 때(상태 · 목록 변경) 오늘로 |
-| `domain` | 선택, 목록 |
+| `title` | Name |
+| `status` | `active` (at least one in-progress note) · `done` (project hubs only: all notes are `done` — change to `category: archives` and move to `archives`, §5 Completion handling). An area hub is an endless responsibility, so it never goes to `done`. `active` when the hub is first created. Any other value (e.g. `archived` set by the user) is left untouched, that hub is not updated, and it is reported |
+| `category` | The category key of the folder the hub is in (`archives` once moved to `archives`) |
+| `created` · `updated` | `YYYY-MM-DD`. `updated` is set to today whenever this skill modifies the hub (status · list change) |
+| `domain` | Optional, list |
 | `tags` | `[<tagPrefix>/hub]` |
 
-**개별 노트의 `status`** 는 `active` · `done` 이다. **`status` 가 없는 기존 노트 · 허브는 `active` 로 본다.** 도메인 허브는 상태가 없다 — `title` · `created` · `updated` · `tags` 만.
+**An individual note's `status`** is `active` · `done`. **Existing notes · hubs without `status` are treated as `active`.** Domain hubs have no status — only `title` · `created` · `updated` · `tags`.
 
-**허브 본문 틀** (언어는 `language`, 아래는 ko)
+**Hub body template** (language per `language`; below is ko)
 
 ```markdown
-# <이름>
-<한 줄 개요>
+# <name>
+<one-line overview>
 ## 개요
-<무엇을 위한 프로젝트 · 영역인지, 끝나는 조건(프로젝트) 또는 유지 기준(영역)>
+<what project · area this is for, and the end condition (project) or maintenance criterion (area)>
 ## 기록
-- <status> · <노트 링크> — <한 줄>
+- <status> · <note link> — <one line>
 ```
 
-`## 기록` 은 이 허브의 노트마다 한 줄(`active` 먼저, 그다음 `done`)이다. 노트를 쓰거나 `status` 가 바뀔 때마다 그 한 줄을 추가 · 고친다(`updated` 갱신). 허브 `status` · 기록 줄은 **호출할 때마다 노트들의 실제 상태로 다시 계산**한다(새 `active` 기록이 오면 `active`, 모두 `done` 이면 `done` + 보관) — 허브 쓰기가 실패해도 다음 호출이 바로잡는다. 노트 · 허브가 `archives` 로 옮겨져도 링크가 유지되게 쓴다(백엔드 문서). 도메인 허브의 `## 기록` 은 상태 없이 링크만 둔다.
+`## 기록` is one line per note of this hub (`active` first, then `done`). Each time a note is written or its `status` changes, add · fix that one line (update `updated`). The hub `status` · record lines are **recomputed from the notes' actual statuses on every call** (`active` if a new `active` record arrives; `done` + archived if all are `done`) — even if a hub write fails, the next call corrects it. Write them so links still hold when notes · hubs are moved to `archives` (backend document). A domain hub's `## 기록` holds only links, without status.
 
-도메인 허브는 `## 개요` 대신 `## 설명`, 같은 `## 기록`. 처음 만들 때는 이 최소 틀만 쓰고 개요는 한 줄(모르면 호출자가 넘긴 요약에서)만 채운다.
+A domain hub uses `## 설명` instead of `## 개요`, and the same `## 기록`. When first creating one, write only this minimal template and fill the overview with just one line (if unknown, from the summary the caller passed).
 
-**개별 노트 상단 링크줄.** 제목(`# <title>`) 바로 아래 한 줄 `[[<name>]] · [[<domain>]]`(백엔드 표기). 허브가 **있는 것만** 링크하고, 하나도 없으면 줄을 통째로 생략한다. 도메인이 여럿이면 `·` 로 이어 붙인다.
+**Top link line of an individual note.** One line right under the title (`# <title>`): `[[<name>]] · [[<domain>]]` (backend notation). Link **only hubs that exist**; if none exist, omit the line entirely. If there are multiple domains, join them with `·`.
 
-**규칙**
-- 허브가 **없으면 자동으로 만들지 않는다.** "허브 노트가 없습니다, 만들까요?" 로 사용자 확인 후 위 틀로만 만든다. 거절하면 그 링크는 쓰지 않고 frontmatter 값만 둔다. 허브도 §5 의 민감정보 점검(임시 파일 먼저)과 덮어쓰기 금지를 그대로 따른다.
-- 대상이 없는 링크는 허브 확인 절차 외에는 만들지 않는다. `related` 도 `key` · 이름으로 기존 노트를 찾아 있을 때만 링크한다.
-- **보관된 허브는 새 작업으로 되살리지 않는다.** 허브는 프로젝트(일) 하나당 한 번 쓴다. `archives/<name>/` 에 허브가 있는 프로젝트 · 도메인에 새 `active` 노트(다른 작업)가 오면 그 허브를 꺼내거나 `active` 로 고치지 않는다. 새 노트를 새로 쓰고, 새 허브가 필요하면 새로 만들자고 사용자에게 안내한다(위 확인 절차; 이름이 겹치면 어떻게 할지 묻는다). 사용자가 **잘못 완료 처리했다고 명시한** 경우만 §5 되돌리기로 꺼낸다.
-- 허브를 새로 만들 때 `## 기록` 은 **실제 폴더를 훑어** 채운다(`<category>/<name>/` 와 `archives/<name>/` 아래 모든 노트, `status` 없는 노트는 `active`). 새 노트만 적지 않는다. 훑은 노트의 `status` 가 틀려 보여도 고치지 않고 보고한다.
-- 허브를 새로 만든 뒤, 그 `name` · `domain` 의 기존 노트에 상단 링크줄이 없으면 **사용자가 지목한 노트에만** 추가한다(제목 아래 한 줄만 넣고 본문은 건드리지 않는다). 일괄 수정하지 않는다.
+**Rules**
+- If a hub **does not exist, do not create it automatically.** Ask the user "No hub note exists — create one?" and create it only with the template above after confirmation. If declined, do not write that link; keep only the frontmatter value. Hubs also follow §5's sensitive-information check (temporary file first) and no-overwrite rule as is.
+- Do not create links without a target, except through the hub confirmation procedure. For `related` too, look up existing notes by `key` · name and link only when they exist.
+- **Do not revive an archived hub for new work.** A hub is used once per project (piece of work). When a new `active` note (different work) arrives for a project · domain whose hub is in `archives/<name>/`, do not take that hub out or change it to `active`. Write the new note fresh, and if a new hub is needed, suggest to the user creating a new one (confirmation procedure above; if the name collides, ask what to do). Only when the user has **explicitly stated it was marked complete by mistake** is it taken out via §5 Reverting.
+- When creating a new hub, fill `## 기록` by **scanning the actual folders** (all notes under `<category>/<name>/` and `archives/<name>/`; notes without `status` are `active`). Do not list only the new note. Even if a scanned note's `status` looks wrong, do not fix it; report it.
+- After creating a new hub, if existing notes of that `name` · `domain` lack the top link line, add it **only to notes the user points to** (insert just one line under the title; do not touch the body). Do not modify them in bulk.
 
-### 날짜 인덱스 (선택)
+### Date index (optional)
 
-노트는 레이아웃(`preset`)이 정한 곳(PARA 면 `<category>/<name>/`)에 그대로 두고, 그 위에 **프로젝트를 가로지르는 날짜 폴더**를 하나 더 얹어 "그날 어디서 무슨 일을 했나"를 폴더로 본다. 작업 하나마다 **짧은 링크 파일 하나**를 날짜 폴더에 둔다. **설정에 `layout.dateIndex` 가 있을 때만** 동작하고, 없으면 이 절은 전부 건너뛴다(기존 동작 그대로). 노트 위치 · 완료 처리 · 허브 규칙은 바뀌지 않는다.
+Notes stay where the layout (`preset`) puts them (for PARA, `<category>/<name>/`), and on top of that one more **date folder that cuts across projects** is layered, so "where did I do what on that day" can be seen as folders. For each piece of work, put **one short link file** in the date folder. It operates **only when `layout.dateIndex` is in the config**; if absent, skip this whole section (existing behavior unchanged). Note location · completion handling · hub rules do not change.
 
-**위치.** `root/folder/<dateIndex.folder>/{year}/{month}/{day}/<파일명>.md`(예 `Daily/2026/12/14/soom-track-rename.md`). `{year}`=YYYY `{month}`=MM `{day}`=DD, 날짜는 원본 노트 frontmatter `date`. 파일명은 `{name}-{key}` 이되 `key` 가 이미 `<name>-` 로 시작하면 `{key}`, `name` 이 없으면 `{key}`. 원본 노트 파일명은 날짜로 시작(`{date}-{key}`)하고 이쪽은 아니라서 겹치지 않는다. 겹치는 드문 경우(다른 key 가 같은 이름이 되거나 볼트 다른 곳에 같은 이름이 있음)는 §5 의 파일명 중복 규칙을 따르고, 그래도 겹치면 쓰지 않고 보고한다.
+**Location.** `root/folder/<dateIndex.folder>/{year}/{month}/{day}/<filename>.md` (e.g. `Daily/2026/12/14/soom-track-rename.md`). `{year}`=YYYY `{month}`=MM `{day}`=DD; the date is the source note's frontmatter `date`. The file name is `{name}-{key}`, but `{key}` if `key` already starts with `<name>-`, and `{key}` if there is no `name`. Source note file names start with the date (`{date}-{key}`) and these do not, so they do not collide. In the rare case of a collision (a different key produces the same name, or the same name exists elsewhere in the vault), follow §5's duplicate-file-name rule; if it still collides, do not write; report it.
 
-**내용.** 원본을 복사하지 않는다. 짧게만 둔다:
+**Content.** Do not copy the source. Keep it short:
 
 ```markdown
 ---
 kind: daily-index
-title: <노트 title>
+title: <note title>
 date: <YYYY-MM-DD>
 name: <name>
-status: <원본의 status>
-source: <원본 노트 링크>
+status: <source's status>
+source: <source note link>
 tags: [<tagPrefix>/daily-index]
 ---
 # <title>
 [[<name>]]
-<한 줄 요약: 원본 `무엇을 · 왜` 의 첫 줄, 없으면 title>
-[[<원본 노트>]]
+<one-line summary: first line of the source's `무엇을 · 왜` (What · Why), or title if absent>
+[[<source note>]]
 ```
 
-`<name>` 허브 링크는 허브가 **있을 때만**(§4 상단 링크줄과 같은 규칙; 없으면 줄을 뺀다). 링크 · 속성 서식은 백엔드를 따른다. **`key` · `prs` 필드를 두지 않고 `kind: daily-index` 를 달아**, `key:` · PR 로 노트를 찾는 멱등 검색, 허브 훑기, 날짜 인덱스 재계산이 이 파일을 노트로 오인하지 않게 한다(모든 훑기는 `kind: daily-index` 파일을 건너뛴다). 링크 파일이 원본을 가리키는 것은 `source` 와 본문 링크뿐이다.
+The `<name>` hub link only **when the hub exists** (same rule as the §4 top link line; if absent, drop the line). Link · property formatting follows the backend. **Do not include `key` · `prs` fields, and add `kind: daily-index`**, so that the idempotency search that finds notes by `key:` · PR, hub scanning, and date-index recomputation do not mistake this file for a note (every scan skips `kind: daily-index` files). The only things in the link file that point to the source are `source` and the body link.
 
-**자동 생성.** 켜 둔 것 자체가 사용자 확인이므로 묻지 않고 만들고 갱신한다. 없는 `<dateIndex.folder>` · 연 · 월 · 일 폴더는 만들고 보고한다(§3-5 의 확인 예외). 그 밖에는 §5 쓰기 규칙(임시 파일 · 민감정보 점검 · 덮어쓰기 금지)을 그대로 따른다. `daily` granularity 는 섹션마다 링크 파일 하나(`source` 는 날짜 파일, 요약은 섹션 제목).
+**Automatic creation.** Having it turned on is itself the user's confirmation, so create and update without asking. Create missing `<dateIndex.folder>` · year · month · day folders and report it (an exception to §3-5's confirmation). Otherwise follow §5's write rules (temporary file · sensitive-information check · no overwriting) as is. For `daily` granularity, one link file per section (`source` is the date file, the summary is the section heading).
 
-**언제 갱신하나(멱등).** 노트를 새로 쓰거나 갱신할 때마다, `status` 가 바뀌거나 `archives` 로 옮길 때(§5 완료 처리)마다 **그 노트의 링크 파일**을 원본에서 다시 계산해 맞춘다. 같은 노트의 링크 파일이 이미 있으면 새로 만들지 않는다(파일명으로 찾고 `source` 로 확인). 고치는 것은 `title` · `status` · `date` · `name` 속성, 요약 줄, `source` 링크뿐이고 그 밖에 사용자가 쓴 글은 건드리지 않는다. **원본이 기준**이라 링크 파일의 `status` 가 원본과 다르면(사용자가 손으로 고쳤거나 갱신이 실패한 경우) 원본에 맞춰 고치고 보고한다. 원본이 사라졌거나 `date` 가 바뀌어 링크 파일의 날짜 폴더와 어긋나면 파일을 지우거나 옮기지 않고 보고한다. 링크는 이름 기반 위키링크라 노트가 `archives` 로 가도 유효하다(markdown 백엔드는 상대경로라 백엔드 문서의 링크 점검이 이 파일도 고친다). 갱신이 실패해도 노트는 되돌리지 않고 보고하며 다음 호출이 바로잡는다.
+**When to update (idempotent).** Every time a note is newly written or updated, and every time its `status` changes or it is moved to `archives` (§5 Completion handling), recompute **that note's link file** from the source and bring it in line. If a link file for the same note already exists, do not create a new one (find it by file name and confirm by `source`). What gets fixed is only the `title` · `status` · `date` · `name` properties, the summary line, and the `source` link; anything else the user wrote is left untouched. **The source is authoritative**, so if the link file's `status` differs from the source (the user edited it by hand, or an update failed), fix it to match the source and report it. If the source has disappeared, or its `date` changed so it no longer matches the link file's date folder, do not delete or move the file; report it. The links are name-based wikilinks, so they stay valid when the note goes to `archives` (the markdown backend uses relative paths, so the backend document's link check also fixes this file). Even if an update fails, do not roll back the note; report it, and the next call corrects it.
 
-**처음 채우기 · 다시 채우기.** 켜기 전부터 있던 노트에는 링크 파일이 없다. 사용자가 "날짜 인덱스 다시 채워줘" 라고 하면 `root/folder` 아래 frontmatter 에 `key` · `date` 가 있는 모든 노트(`archives` 포함, 허브 · `kind: daily-index` 제외)를 훑어, 없는 링크 파일은 만들고 있는 것은 위 규칙으로 맞춘다. 원본 없는 링크 파일(고아)은 지우지 않고 목록으로 보고한다. 이 요청이 아니면 새로 쓰는 노트의 링크 파일만 만든다.
+**Initial fill · refill.** Notes that existed before it was turned on have no link files. When the user says "날짜 인덱스 다시 채워줘" (refill the date index), scan every note under `root/folder` whose frontmatter has `key` · `date` (including `archives`, excluding hubs · `kind: daily-index`), create missing link files, and bring existing ones in line by the rules above. Do not delete link files without a source (orphans); report them as a list. Unless it is this request, create link files only for newly written notes.
 
-## 5. 안전 · 품질
+## 5. Safety · quality
 
-- **멱등.** 쓰기 전에 `root/folder` 에서 frontmatter `key:` 또는 `prs:` 의 PR URL · 번호로 기존 노트를 찾는다(예: `grep -rl --include='*.md' 'pull/12' <root/folder>`; zsh 글롭 오류를 피하려 패턴은 따옴표로 감싼다). 있으면 새 파일을 만들지 않고 그 노트를 갱신한다. **입력 `status` 를 생략했거나 기존과 같으면 찾은 파일의 현재 위치와 `status` 를 보존**한다(`archives` 에 있어도 그 자리에서 갱신, 경로를 다시 계산해 새로 쓰지 않는다). `active` → `done` 은 §5 완료 처리가 우선한다. `kind: daily-index` 파일은 노트가 아니라 건너뛴다. 찾은 노트가 `done` 인데 **지원되는 PARA 경로**(§5 완료 처리 적용 조건)에서 `archives` 에 없으면 §5 완료 처리를 이어서 한다(같은 key 가 두 곳이면 §5 완료 처리의 중복 규칙대로 묻는다). `daily` 는 날짜 파일을 `archives` 쪽까지 찾는다.
-- **덮어쓰기 금지.** 기존 노트는 섹션 단위로 갱신하거나 끝에 `## 갱신 <날짜>` 로 덧붙인다. 사용자가 쓴 부분은 건드리지 않는다. 파일명이 겹치는데 key 가 다르면 다른 이름으로 쓴다. 같은 경로가 아니어도 **볼트(`root`) 안 다른 곳에 같은 파일명(`.md` 뺀 이름)이 이미 있으면**(이름 기반 링크가 모호해진다) (`entry`) 새 파일명 끝에 `-<name>` 을 붙여 유일하게 만들고, 그래도 겹치면 쓰지 않고 보고한다. `daily` 는 날짜 파일명이 기록을 찾는 근거라 접미사를 붙이지 않고, 겹치면 쓰지 않고 보고한다.
-- **쓰기 규칙 (노트 · 허브의 모든 쓰기 — 새 파일, 기존 파일 속성 수정, 이동).** 파일을 직접 고치지 않고 다음 순서로 한다. 사용자 데이터가 될 수 있는 기존 파일(임시 이름처럼 보이는 것 포함)은 절대 덮어쓰지 않는다.
-  1. **쓰기 전 검사**(읽기 · 복사 전에): 대상이 없음(`[ ! -e ] && [ ! -L ]` — 끊어진 링크 포함). 대상의 존재하는 가장 가까운 상위 폴더와 **읽는 원본 파일**(있으면) 모두 `realpath` 가 `root` 안이고 상위 경로에 심볼릭 링크가 없다. 원본은 `[ -f ] && [ ! -L ]`(링크가 아닌 일반 파일 — `[ -f ]` 만으로는 링크를 따라간다). 하나라도 어긋나면 **아무것도 쓰지 않고** 보고하며 멈춘다(기존 파일을 제자리에서 고치는 경우는 대상이 있어야 하되 일반 파일이고 `realpath` 가 `root` 안).
-  2. **임시 파일 독점 생성**: 대상 폴더 안에 `mktemp "<폴더>/.<파일명>.XXXXXX"` 로 만든다(예측 가능한 고정 이름을 쓰지 않는다. 기존 경로 · 링크를 따라가지 않고, 만들지 못하면 덮어쓰지 않고 멈춘다). 여기에 **완성본**을 쓴다(기존 파일이면 원본 내용 + 바뀐 부분). 이 임시 파일만 실패 시 지운다.
-  3. **검증**: frontmatter 가 올바르고, 바꾸려던 부분 밖(본문 · 사용자 글)이 원본과 같다(`diff`). 민감정보 점검도 여기서 한다. 설치할 내용의 해시를 보관한다.
-  4. **설치**: 대상이 아직 없음을 다시 확인하고 `mv -n` 으로 놓는다. **확인**: 임시 경로가 사라졌고, 대상이 일반 파일이며 해시가 보관한 값과 같다(`mv -n` 은 겹쳐도 종료 코드 0 이라 믿지 않는다). 기존 파일을 제자리에서 고칠 때는 교체 직전에 원본이 2 단계 때와 같은지 확인한 뒤 임시본을 `mv` 로 교체한다(같은 폴더 rename).
-  5. **실패하면** 원본을 건드리지 않은 채 내가 만든 임시 파일만 지우고 이유를 보고하며 멈춘다. 같은 `key` 로 다시 호출하면 처음부터 이어서 한다.
-- **민감정보 점검.** 노트를 먼저 시스템 임시 폴더의 임시 파일에 쓰고, 그 파일을 훑어 통과한 뒤에만 목적지로 옮기거나 복사한다(임시 파일은 끝나면 삭제). 점검 대상 — 토큰 · 키 패턴(`sk-`, `ghp_`, `AKIA`, `Bearer `, `password=`, 긴 hex/base64), 개인 경로(`/Users/<이름>`, `/home/<이름>` → `~` 나 레포 상대경로로), URL 의 자격 정보. 걸리면 지우고 다시 점검한 뒤 옮긴다.
-- **보고.** 끝나면 호출자(또는 사용자)에게 한 줄: `기록: <노트 경로>` (새로 씀 | 갱신).
+- **Idempotency.** Before writing, look for an existing note in `root/folder` by frontmatter `key:` or by the PR URL · number in `prs:` (e.g. `grep -rl --include='*.md' 'pull/12' <root/folder>`; quote the pattern to avoid zsh glob errors). If one exists, do not create a new file; update that note. **If the input `status` is omitted or equal to the existing one, preserve the found file's current location and `status`** (even if it is in `archives`, update it in place; do not recompute the path and write anew). For `active` → `done`, §5 Completion handling takes precedence. `kind: daily-index` files are not notes; skip them. If the found note is `done` but, in a **supported PARA path** (the §5 Completion handling applicability condition), is not in `archives`, continue with §5 Completion handling (if the same key is in two places, ask per §5 Completion handling's duplicate rule). For `daily`, look for the date file on the `archives` side too.
+- **No overwriting.** Update an existing note section by section, or append at the end as `## 갱신 <date>`. Do not touch parts the user wrote. If file names collide but the keys differ, write under a different name. Even if not at the same path, **if the same file name (name without `.md`) already exists elsewhere in the vault (`root`)** (name-based links become ambiguous), (`entry`) append `-<name>` to the end of the new file name to make it unique; if it still collides, do not write; report it. For `daily`, the date file name is how records are found, so do not add a suffix; if it collides, do not write; report it.
+- **Write rules (all writes of notes · hubs — new files, property edits to existing files, moves).** Do not edit files directly; proceed in the following order. Never overwrite an existing file that could be user data (including ones that look like temporary names).
+  1. **Pre-write check** (before reading · copying): the target does not exist (`[ ! -e ] && [ ! -L ]` — including broken links). Both the target's nearest existing parent folder and the **source file being read** (if any) have a `realpath` inside `root`, and there are no symlinks in their parent paths. The source is `[ -f ] && [ ! -L ]` (a regular file, not a link — `[ -f ]` alone follows links). If any one of these fails, **write nothing**, report it, and stop (when editing an existing file in place, the target must exist, but must be a regular file with a `realpath` inside `root`).
+  2. **Exclusive creation of a temporary file**: create it inside the target folder with `mktemp "<folder>/.<filename>.XXXXXX"` (do not use a predictable fixed name; do not follow existing paths · links; if it cannot be created, do not overwrite; stop). Write the **finished version** into it (for an existing file, the original content + the changed parts). Only this temporary file is deleted on failure.
+  3. **Verification**: the frontmatter is valid, and everything outside the parts meant to change (body · user text) is identical to the original (`diff`). The sensitive-information check is also done here. Keep a hash of the content to be installed.
+  4. **Install**: confirm again that the target still does not exist, and place it with `mv -n`. **Confirm**: the temporary path is gone, the target is a regular file, and its hash equals the kept value (`mv -n` exits 0 even on collision, so do not trust it). When editing an existing file in place, confirm right before replacing that the original is the same as at step 2, then replace it with the temporary version via `mv` (a rename within the same folder).
+  5. **On failure**, leave the original untouched, delete only the temporary file I created, report the reason, and stop. Calling again with the same `key` resumes from the beginning.
+- **Sensitive-information check.** First write the note to a temporary file in the system temporary folder, scan that file, and only after it passes, move or copy it to the destination (delete the temporary file when done). What to check — token · key patterns (`sk-`, `ghp_`, `AKIA`, `Bearer `, `password=`, long hex/base64), personal paths (`/Users/<name>`, `/home/<name>` → to `~` or a repo-relative path), credentials in URLs. If something is caught, remove it, check again, then move.
+- **Report.** When done, one line to the caller (or the user): `Logged: <note path>` (new | updated).
 
-### 완료 처리 (PARA)
+### Completion handling (PARA)
 
-끝난 노트는 `archives` 로 따로 쌓는다. 프로젝트 허브는 그 노트가 모두 `done` 이 되면 함께 `archives` 로 옮긴다. 잘못 완료 처리한 것을 되돌리는 방법은 아래 **되돌리기**.
+Finished notes are kept separately in `archives`. A project hub is moved to `archives` along with them once all its notes are `done`. How to revert something marked complete by mistake is under **Reverting** below.
 
-**적용 조건.** `path` 가 **`{category}/{name}/` 로 시작**하는 레이아웃(PARA 프리셋 기본값, 폴더 이름만 바꾼 것 포함)에만 한다. 그 밖의 `path`(`{category}` · `{name}` 이 다른 위치이거나 없음)는 노트 · 허브 이동도, 폴더를 훑는 허브 `status` 판정도 하지 않고 **그 노트의 `status` 만** 바꾼다.
+**Applicability.** Applies only to layouts whose `path` **starts with `{category}/{name}/`** (the PARA preset default, including ones that only rename folders). For any other `path` (`{category}` · `{name}` in a different position, or absent), do no note · hub moves and no folder-scanning hub `status` determination; change **only that note's `status`**.
 
-**언제.** 완료 처리 호출(`status: done`) 또는 사용자가 "이 작업 끝". **묻지 않고** 하고 결과를 보고한다.
+**When.** On a completion-handling call (`status: done`), or when the user says "이 작업 끝" (this task is done). Do it **without asking** and report the result.
 
-**보관 경로** = 노트 경로의 첫 구간 category 폴더를 `categories.archives` 로 바꾼 것(`projects/Billing/2026/a.md` → `4-Archives/Billing/2026/a.md`). 하위 폴더와 파일명은 그대로다.
+**Archive path** = the note path with its first segment, the category folder, replaced by `categories.archives` (`projects/Billing/2026/a.md` → `4-Archives/Billing/2026/a.md`). Subfolders and the file name stay as they are.
 
-**절차.** 위 **쓰기 규칙**으로 한다: 원본(`status: done` · `category: archives` 로 고친 수정본)을 **보관 경로에 설치**한다(`archives/<name>/` 가 없으면 만들고 보고). 새 `done` 노트도 같은 규칙으로 보관 경로에 바로 쓴다. 설치를 확인한 **뒤에**, 원본이 읽었을 때와 같은 것을 확인하고 지운다(삭제가 실패하면 보고). **이번 호출에서 설치를 직접 확인했고 원본이 읽을 때와 같으면 원본을 지운다. 호출을 시작할 때 이미 같은 key 가 두 곳에 있었으면(이전 호출이 설치 후 삭제 전에 중단된 경우 등) 어느 쪽도 자동으로 지우지 않는다**: 두 파일의 위치와 차이(`diff` 요약)를 보고하고 사용자에게 어느 쪽을 남길지 묻는다(내용이 같으면 원본 삭제를 제안만 하고, 확인 후 지운다). 그다음 **링크 점검**(백엔드 문서; 실패해도 노트는 되돌리지 않고 깨진 링크를 보고)과 **날짜 인덱스**(`dateIndex` 가 있으면 §4, 그 노트의 링크 파일 `status` 맞춤)와 **허브**(있으면 `## 기록` 의 그 줄과 `status` 를 노트들의 실제 상태로 다시 계산 — `<category>/<name>/` 와 `archives/<name>/` 아래 모든 노트를 읽는다. `status` 없으면 `active`, `daily` 는 섹션 중 하나라도 `active` 거나 `상태` 줄이 없으면 `active`)을 갱신한다. 
+**Procedure.** Follow the **write rules** above: **install at the archive path** the source (a modified version with `status: done` · `category: archives`) (if `archives/<name>/` does not exist, create it and report). A new `done` note is likewise written directly to the archive path under the same rules. **After** confirming the install, confirm the source is the same as when it was read, and delete it (if deletion fails, report it). **If the install was confirmed directly in this call and the source is the same as when read, delete the source. If the same key was already in two places when the call started (e.g. a previous call was interrupted after installing and before deleting), automatically delete neither**: report the two files' locations and their difference (a `diff` summary) and ask the user which to keep (if the contents are identical, only suggest deleting the source, and delete after confirmation). Then update the **link check** (backend document; even if it fails, do not roll back the note; report the broken links), the **date index** (if `dateIndex` exists, §4: bring that note's link file `status` in line), and the **hub** (if it exists, recompute that line in `## 기록` and the `status` from the notes' actual statuses — read all notes under `<category>/<name>/` and `archives/<name>/`. Without `status`, `active`; for `daily`, `active` if any section is `active` or has no `상태` line). 
 
-**허브 보관.** 위 계산에서 **프로젝트 허브**(`category: projects`)의 노트가 모두 `done` 이면 허브도 `status: done` · `category: archives` 로 고쳐 `archives/<name>/<name>.md` 에 옮긴다 — 노트와 같은 **쓰기 규칙**(설치 확인 뒤 원본 삭제, 이미 같은 파일이 있으면 자동으로 지우지 않고 보고)이고 허브 링크 점검도 한다(백엔드 문서). 영역 허브는 옮기지 않는다. 이미 `archives` 에 있는 허브는 새 작업으로 되살리지 않는다(되돌리기 제외).
+**Hub archiving.** If, in the computation above, all notes of a **project hub** (`category: projects`) are `done`, change the hub too to `status: done` · `category: archives` and move it to `archives/<name>/<name>.md` — the same **write rules** as for notes (delete the source after confirming the install; if the same file already exists, do not delete automatically; report it), and do a hub link check too (backend document). Area hubs are not moved. A hub already in `archives` is not revived for new work (except by Reverting).
 
-**재호출.** 이미 `archives` 에 있는 `done` 노트에 `done` 이 다시 와도 이동은 하지 않지만 **링크 점검과 허브 계산은 다시 한다**(이전 경로 = 보관 경로를 거꾸로 만든 옛 위치를 가리키는 링크도 찾는다).
+**Repeat calls.** Even if `done` arrives again for a `done` note already in `archives`, do not move it, but **do the link check and hub computation again** (also look for links pointing to the previous path = the old location obtained by reversing the archive path).
 
-**되돌리기(잘못 완료 처리).** 호출자가 **사용자가 잘못 완료 처리했다고 말했음을 명시**한 경우(사용자가 직접 요청하는 경우 포함)에만 한다. 자동으로는 절대 하지 않는다. 같은 프로젝트 · 도메인의 **다른 작업**이 온 것은 되돌리기가 아니다 — 기존 노트 · 허브를 건드리지 않고 새 노트(필요하면 새 허브)를 쓴다. 대상은 노트와 그 프로젝트 허브이고, 노트(허브)를 `status: active` · `category: <원래 category>` 로 고쳐 `<원래 category>/<name>/…`(`projects` · `areas`; 원래를 모르면 묻는다)로 옮긴다. 방식은 보관과 거꾸로 같다: **쓰기 규칙**(설치 확인 뒤 원본 삭제, 이미 같은 파일이 있으면 자동으로 지우지 않고 보고), 링크 점검, 허브 `## 기록` · `status` 재계산. `daily` 는 그 섹션 `상태` 줄을 `active` 로 하고 파일도 `active` 로 되돌려 꺼낸다.
+**Reverting (marked complete by mistake).** Do it only when the caller **explicitly states that the user said it was marked complete by mistake** (including when the user requests it directly). Never do it automatically. **Different work** arriving for the same project · domain is not a revert — leave existing notes · hubs untouched and write a new note (and a new hub if needed). The targets are the note and its project hub: change the note (hub) to `status: active` · `category: <original category>` and move it to `<original category>/<name>/…` (`projects` · `areas`; if the original is unknown, ask). The method is the same as archiving, in reverse: the **write rules** (delete the source after confirming the install; if the same file already exists, do not delete automatically; report it), link check, and recomputing the hub `## 기록` · `status`. For `daily`, set that section's `상태` line to `active` and also revert the file to `active` and take it out.
 
-**수정 범위(사용자 글 보호).** 노트 frontmatter 는 `status` · `category` 두 줄만 고친다. 단 이동으로 깨지는 **링크의 대상 부분**은 frontmatter(`related` 등)든 본문이든 새 경로로 바꾼다(마크다운 `](…)` 안 상대경로, 경로를 쓴 위키링크, 상대경로 문자열). 본문 문장 · 링크 텍스트는 건드리지 않는다. `daily` 의 `상태` 줄도 예외로 고친다.
+**Edit scope (protecting user text).** In the note frontmatter, change only the two lines `status` · `category`. However, the **target part of links** broken by the move is changed to the new path, whether in frontmatter (`related`, etc.) or in the body (relative paths inside markdown `](…)`, wikilinks that use paths, relative-path strings). Do not touch body sentences · link text. The `daily` `상태` line is also an exception that gets changed.
 
-**`daily` 레이아웃(섹션 단위).** 한 파일에 여러 key 의 섹션이 있으므로 `status` 도 섹션마다 둔다: `## [<key>] <title>` 바로 아래 줄 `상태: active|done`(en 은 `Status:`). **`상태` 줄이 없는 기존 섹션은 `active`** 이고, 그 섹션을 완료하거나 건드릴 때 줄을 새로 단다. 완료 처리는 그 섹션 줄을 `done` 으로 바꾼 **하나의 수정본**을 만들어 쓰기 규칙으로 설치한다(실패해도 원본의 섹션 · 파일 상태가 함께 그대로다). 파일 frontmatter `status` 는 **모든 섹션이 `done` 일 때만 `done`** 이고, 파일 이동도 그때에만 한다. 이미 `archives` 로 간 날짜 파일에 새 `active` 섹션이 오면 쓰지 않고 알린다(꺼내는 일은 아래 **되돌리기** 의 명시 요청일 때만).
+**`daily` layout (per section).** One file has sections for multiple keys, so `status` is also kept per section: the line right under `## [<key>] <title>` is `상태: active|done` (in en, `Status:`). **An existing section without a `상태` line is `active`**, and the line is added when that section is completed or touched. Completion handling creates **a single modified version** with that section's line changed to `done` and installs it under the write rules (if it fails, the source's section · file status both stay as they were). The file frontmatter `status` is **`done` only when all sections are `done`**, and the file is moved only then. If a new `active` section arrives for a date file already moved to `archives`, do not write it; report it (taking it out happens only on an explicit request under **Reverting** below).
 
-## 6. 다른 skill 에서 쓰려면
+## 6. Using it from another skill
 
-완료 단계에서 worklog skill 을 호출하고 §4 입력 계약대로 재료를 넘기면 된다. 설정 파일이 없거나 skill 이 설치돼 있지 않으면 호출하는 쪽이 건너뛴다(기록은 선택 기능).
+At the completion step, call the worklog skill and pass the material per the §4 input contract. If there is no config file or the skill is not installed, the calling side skips it (recording is an optional feature).
 
-## 7. 백엔드 추가
+## 7. Adding a backend
 
-`backends/CONTRACT.md` 를 읽고 `backends/<이름>.md` 를 하나 만든다. 이 SKILL.md 는 고치지 않는다.
+Read `backends/CONTRACT.md` and create one `backends/<name>.md`. Do not modify this SKILL.md.

@@ -1,22 +1,22 @@
-# 백엔드 계약
+# Backend contract
 
-새 문서 앱은 `backends/<이름>.md` 한 파일로 추가한다(설정의 `backend` 값 = 파일명). 구현 코드는 필요 없다 — 이 파일이 에이전트에게 주는 지침이다.
+Add a new document app as a single file, `backends/<name>.md` (the config's `backend` value = the file name). No implementation code is needed — this file is the instructions given to the agent.
 
-## 받는 입력
-설정(`root` · `folder` · `language` · `tagPrefix` · `layout` · `defaults`, 앱별 값은 `options` 객체에 추가), 그리고 노트 데이터: SKILL.md §4 입력 계약 전체(`category` · `name` · `domain` · `related` · `meta` 포함). 경로는 §3 이 계산해 넘기므로 백엔드는 계산하지 않는다 — 앱에 맞게 번역만 한다.
+## Input received
+The config (`root` · `folder` · `language` · `tagPrefix` · `layout` · `defaults`; app-specific values go in an `options` object), and the note data: the entire SKILL.md §4 input contract (including `category` · `name` · `domain` · `related` · `meta`). The path is computed by §3 and handed over, so the backend does not compute it — it only translates it for the app.
 
-## 파일에 있어야 할 것
-1. **위치 규칙** — 노트가 어디에 생기는지(경로 · 데이터베이스 · 페이지 부모 등)와 `root` · `folder` 의 의미.
-2. **서식 규칙** — 속성 · 태그 · 링크 · PR 링크의 앱별 표현.
-2-1. **레이아웃 · 링크 표현** — §3 이 정한 경로(폴더 계층)를 앱에서 어떻게 나타내는지(폴더 · 페이지 부모 · 데이터베이스 속성), `category` · `name` · `domain` · `related` 와 허브 노트 링크를 앱의 링크 · 관계 기능으로 어떻게 표현하는지. 표현할 수 없으면 가능한 부분만 쓰고 그 사실을 적는다.
-2-2. **완료 처리** — 끝난 노트를 `archives` 로 옮긴 뒤 링크가 유지되는지 확인하는 법(이름 기반 링크면 이름 중복 점검, 경로 링크면 갱신). 파일 시스템이 아닌 앱은 "옮김"을 앱의 방식(부모 페이지 변경 · 속성)으로 번역하고, 없으면 `status` 만 바꾼다고 적는다.
-3. **찾기** — key · PR 번호로 기존 노트를 찾는 법(멱등의 근거).
-4. **쓰기 · 갱신** — 새로 만들기 / 기존 노트 섹션 갱신 · 덧붙이기. 덮어쓰기 금지.
-5. **쓰는 도구** — 파일 시스템이 아니면 에이전트가 쓸 MCP 도구 · CLI 이름과 호출 형태(어떤 도구가 없으면 기록하지 않고 알린다).
-6. **결과 반환** — 최종 보고에 넣을 한 줄(경로 또는 URL).
+## What the file must contain
+1. **Location rules** — where the note is created (path · database · parent page, etc.) and what `root` · `folder` mean.
+2. **Format rules** — the app-specific representation of properties · tags · links · PR links.
+2-1. **Layout · link representation** — how the path (folder hierarchy) decided by §3 is represented in the app (folder · parent page · database property), and how `category` · `name` · `domain` · `related` and hub-note links are expressed with the app's link · relation features. If something cannot be expressed, write only the parts that can and state that fact.
+2-2. **Completion handling** — how to confirm that links still hold after moving a finished note to `archives` (for name-based links, check for duplicate names; for path links, update them). An app that is not a file system translates "moving" into the app's own mechanism (changing the parent page · a property); if there is none, state that only `status` is changed.
+3. **Finding** — how to find an existing note by key · PR number (the basis of idempotency).
+4. **Writing · updating** — creating new / updating · appending sections of an existing note. No overwriting.
+5. **Tools used for writing** — if not a file system, the names and call shapes of the MCP tools · CLIs the agent will use (if a tool is missing, do not write the record; report it).
+6. **Returning the result** — the one line to put in the final report (path or URL).
 
-## 반드시 지킬 것
-- **외부 서비스**(Notion · Confluence · Google Docs 등 네트워크로 나가는 백엔드)는 쓰기 전에 대상(워크스페이스 · 페이지 · 공개 범위)과 내용 요약을 보여 주고 **사용자 확인**을 받는다. 로컬 파일 백엔드만 확인 없이 쓴다.
-- 자격 증명은 설정 파일에 넣지 않는다(앱의 MCP · CLI 로그인 사용).
-- 멱등 · 덮어쓰기 금지 · 민감정보 점검은 SKILL.md §5 가 모든 백엔드에 적용된다.
-- Apple Notes 처럼 서식이 제한된 앱은 가능한 부분만 쓰고 그 사실을 파일에 적는다.
+## Must be followed
+- **External services** (backends that go out over the network, such as Notion · Confluence · Google Docs) must show the target (workspace · page · visibility) and a summary of the content before writing, and get **user confirmation**. Only local-file backends write without confirmation.
+- Do not put credentials in the config file (use the app's MCP · CLI login).
+- Idempotency · no overwriting · sensitive-information check: SKILL.md §5 applies to every backend.
+- For apps with limited formatting, such as Apple Notes, write only the parts that can be written and state that fact in the file.
