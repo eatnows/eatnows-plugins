@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Checks the build output with headless Chrome and takes per-state screenshots.
+"""헤드리스 Chrome 으로 빌드 결과를 검사하고 상태별 스크린샷을 찍는다.
 
-Usage: python3 check.py <out.nofonts.html> [--shot <png> "<js>"]...
-  Checks (always): main node text overflow · edge labels overlapping nodes · every step of every scenario (caption · filter · lit nodes/edges · chips/buttons not covered · panel text overflow)
-             · every node's internal diagram (text overflow · arrow crossing a box) · presence of schema tables. Results go to stdout; passes only if the last line errs:[...] is empty.
-  --shot:    runs <js> 100ms after the page loads, then takes the shot. e.g. --shot s5.png "selectScenario(4); await W(50); await showStep(1);"
-             rAF animations never finish in virtual time, so build mid-states directly with depart()/arrive()/mark()/cut().
-Environment: CHROME environment variable (default: macOS path). Each run is limited to 120 seconds by perl alarm.
+사용: python3 check.py <out.nofonts.html> [--shot <png> "<js>"]...
+  검사(항상): 메인 노드 글자 넘침 · 간선 라벨이 노드와 겹침 · 모든 시나리오 전 단계(캡션 · 필터 · 켜진 노드/간선 · 칩/버튼이 덮이지 않음 · 패널 글자 넘침)
+             · 모든 노드의 내부 다이어그램(글자 넘침 · 화살표가 상자를 가로지름) · 스키마 표 유무. 결과는 stdout, 마지막 줄 errs:[...] 가 비어야 통과.
+  --shot:    페이지가 뜬 뒤 100ms 에 <js> 를 실행하고 찍는다. 예) --shot s5.png "selectScenario(4); await W(50); await showStep(1);"
+             rAF 애니메이션은 가상 시간에서 끝나지 않으므로 중간 상태는 depart()/arrive()/mark()/cut() 로 직접 만든다.
+환경: CHROME 환경변수(기본 macOS 경로). 각 실행은 perl alarm 으로 120초 제한.
 """
 import os, pathlib, re, html as H, subprocess, sys
 

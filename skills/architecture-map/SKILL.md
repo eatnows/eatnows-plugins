@@ -80,7 +80,7 @@ python3 build.py data out/map.html && python3 check.py out/map.nofonts.html
 
   Always run the check after writing it back — if an automatic label overlaps a node, it is caught as `overlaps node`. 「되돌리기」 (reset) returns to the original published layout (deletes localStorage).
 - The JSON shape is `{ nodes: { id: [x, y, w, h] }, edges: { id: [path, lx, ly] } }` — the same fields as in map.js. It is also compatible with the `extract.py` round trip.
-- When talking to the user: say at least once, 「the moved layout stays only in your browser, so to make it the source of truth, send me the 배치 복사 (copy layout) JSON」.
+- When talking to the user: say at least once, 「옮긴 배치는 본인 브라우저에만 남으니, 정본으로 올리려면 배치 복사 JSON 을 보내 달라」 ("the moved layout stays only in your browser, so to make it the source of truth, send me the 배치 복사 (copy layout) JSON").
 
 ## 5. Content discipline
 
