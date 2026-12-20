@@ -11,7 +11,7 @@ Text in **`bold code`** is a fixed token: write it exactly as shown, never trans
 
 The reason for splitting the roles this way matters more than the rules.
 
-- **If the manager fixes things itself, its context fills up with implementation detail.** A session that has to carry several tasks over a long time loses the overall flow when it gets compacted because of one task's file dumps. Piling up "this one is small, I'll just do it" is exactly that path — even a one-line fix means opening the file and reading around it, and even a short lookup comes back longer than expected. So regardless of size the manager does not edit files (repo · docs · HTML, none of them), and it does not do research or code-reading lookups on anyone's behalf either. What the manager does itself goes only as far as **read-only checks to cross-check reports** (`git log` · `git diff --stat` · `gh pr view` · `gh pr checks`), answering questions whose answer is already in this conversation, and session management (spawn · closing tabs · §6 worktree removal · §7 container cleanup · writing `board.md`). One more — the session that owns a task writes its worklog note **by invoking the worklog skill** (§6 「Worklog note」). For a manager, and for main in that section's fallback, this is an exception: a management record, not editing a deliverable. That is the only one; the ban on editing files stays as is.
+- **If the manager fixes things itself, its context fills up with implementation detail.** A session that has to carry several tasks over a long time loses the overall flow when it gets compacted because of one task's file dumps. Piling up "this one is small, I'll just do it" is exactly that path — even a one-line fix means opening the file and reading around it, and even a short lookup comes back longer than expected. So regardless of size the manager does not edit files (repo · docs · HTML, none of them), and it does not do research or code-reading lookups on anyone's behalf either. What the manager does itself goes only as far as **read-only checks to cross-check reports** (`git log` · `git diff --stat` · `gh pr view` · `gh pr checks`), answering questions whose answer is already in this conversation, and session management (spawn · closing tabs · §6 worktree removal · §7 container cleanup · writing `board.md`). One more — the session that owns a task writes its worklog note **by invoking the worklog skill** (§6 「Worklog note」). For a manager, and for main (the status change at merge · the fallback), this is an exception: a management record, not editing a deliverable. That is the only one; the ban on editing files stays as is.
 - **The reviewer has to be a new session for the sake of independence.** The session that implemented the change re-examines its own assumptions within the same frame. Only a session without the implementation context looks outside those assumptions. For the same reason the reviewer does not fix — once it starts fixing, its own fixes have no reviewer. Fixes are applied by the original work session, which has the context.
 
 ## Using it from other agents (other than Claude Code)
@@ -366,13 +366,15 @@ The manager cross-checks the report with `gh pr view <number> --json state,baseR
 
 ### Worklog note — in the PR turn
 
-Only if worklog's config exists (`WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/config.json` → `~/.config/worklog/config.json`). If not, skip silently; setup is the user's, through worklog. The writer writes it in the turn it opens the PR: its context and prompt cache are still warm, and main's long context is not spent on it.
+Only if worklog's config exists (`WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/config.json` → `~/.config/worklog/config.json`). If not, skip silently; setup is the user's, through worklog. Each write happens in a turn that session spends anyway, with its context and prompt cache warm — never wake a session just for the note.
 
 - **Writer** — the work session. For a task handed to a manager, the manager, in the turn it opens the last PR (before its final report). One note per task.
-- **Instruction** — add to the push · PR instruction only what the writer doesn't know: `key` = slug, where it goes (category · name) if set, the board's decisions · rejected options. No format or rules — the worklog skill has them. The writer invokes the worklog skill (`worklog`, or `elp:worklog` as a plugin) with `status: done`, and replies with the PR URL and note path in one line (plus **`no hub`** if worklog wrote without one).
+- **PR turn** — add to the push · PR instruction only what the writer doesn't know: `key` = slug, where it goes (category · name) if set, the board's decisions · rejected options. No format or rules — the worklog skill has them. The writer invokes the worklog skill (`worklog`, or `elp:worklog` as a plugin) with `status: active` (PR link, awaiting review), and replies with the PR URL and note path in one line (plus **`no hub`** if worklog wrote without one).
 - **Main** writes **`worklog: <key> · <note path>`** on the board. It does not open the note.
-- **Later commits** (review fixes) don't change the note. Only a big change of fact (a revert, a PR closed without merge) gets a fix instruction to the writer.
-- **No PR** (lookups · analysis · research) — put the same instruction in the brief; the session writes it with its final report.
+- **While the PR is open** — if the writer works again (e.g. the user's review), it updates the note in that same turn.
+- **Merge** — main sets it to `status: done` in the turn it confirms the merge (§7). Nothing else is rewritten; moving · hub are worklog's.
+- **Closed without merge** — main tells the user about the note and asks what to do.
+- **No PR** (research · docs) — put the same instruction in the brief; the session writes it with its final report, as `status: done`.
 - **Data sessions only** (lookups · analysis) — no note. Only if the user asks for one, main writes it from the conclusion it already has.
 - **Fallback** — if the writer has no worklog skill or isn't Claude (codex etc.), main invokes worklog itself from its report.
 - A failure doesn't block. One line in the report: **`log failed:`** `<reason>`.
@@ -397,7 +399,7 @@ Write the worktree path and **`removed`** | **`kept (<reason>)`** in `board.md`.
 ## 7. Reporting to the user
 
 ```markdown
-## <color> <task> — done | open items remain
+## <color> <task> — PR open | done (no PR) | open items remain
 - Result: what changed (one or two sentences)
 - PR: <URL> (base · CI result) | not opened — reason
 - Location: branch · commit range (the new range if rebased) · worktree (removed | kept — reason)
@@ -432,7 +434,7 @@ For the user, a merge notice is the signal that the task is finished. Don't leav
 
 1. Find #N's PR URL and its task in `board.md`. If it is in no board, or in more than one (the same number in different repos), say so and ask.
 2. Confirm it is `MERGED` with `gh pr view <PR URL> --json state,mergedAt` (a bare number is resolved against the cwd's repo). If not (`OPEN` · `CLOSED`), report the state as is and don't do the steps below (for `CLOSED`, §6 「Worklog note」).
-3. Write **`#<N> merged <mergedAt>`** on the board. Only when all of that task's PRs are MERGED, mark the task complete and go on to 4 · 5 below — if PRs remain, say so and stop. If the task was handed to a manager session, also write it in main's `board.md` (§1) and tell the manager about the merge as well. Don't touch the worklog note.
+3. Write **`#<N> merged <mergedAt>`** on the board. Only when all of that task's PRs are MERGED, mark the task complete and go on to 4 · 5 below — if PRs remain, say so and stop. If the task was handed to a manager session, also write it in main's `board.md` (§1) and tell the manager about the merge as well. If the board has a **`worklog:`** line, invoke the worklog skill to set that note to `status: done` — only the status (§6 「Worklog note」).
 4. Propose closing that task's tab. How and when to close is exactly the opening paragraph of this section (closing tabs); if the user agrees, close it and then do 「container cleanup」.
 5. One line to the user: `<color> <task name> — #N merge confirmed, marked complete. Close tab 「<tab name>」?` — after closing, one line `Cleanup: tab · worktree · N containers`.
 
