@@ -123,15 +123,15 @@ else
   [ -n "$pane" ] && [ "$pane" != null ] || { echo "pane split failed" >&2; exit 1; }
 fi
 
-# Role marker — the name suffix decides a star or fruit emoji + one English word.
+# Role marker — the name suffix decides a star or meaning emoji + one English word.
 case "$name" in
   *-mgr|*-mgr-*) role="⭐ manager" ;;
-  *-work|*-work-*|*-work[0-9]*) role="🍏 code" ;;
-  *-doc|*-doc-*|*-doc[0-9]*) role="🍋 doc" ;;
-  *-review|*-review-*|*-review[0-9]*) role="🍎 review" ;;
-  *-verify|*-verify-*|*-verify[0-9]*) role="🍇 verify" ;;
-  *-data|*-data-*|*-search|*-search-*) role="🍊 search" ;;
-  *) role="🫐 analysis" ;;
+  *-work|*-work-*|*-work[0-9]*) role="🛠️ code" ;;
+  *-doc|*-doc-*|*-doc[0-9]*) role="📝 doc" ;;
+  *-review|*-review-*|*-review[0-9]*) role="👀 review" ;;
+  *-verify|*-verify-*|*-verify[0-9]*) role="⚖️ verify" ;;
+  *-data|*-data-*|*-search|*-search-*) role="🔍 search" ;;
+  *) role="🧩 other" ;;
 esac
 # The Claude session name is "<marker> <role> <Herdr name>" — this whole string is the SendMessage address (it appears exactly like this in ListAgents).
 # The Herdr agent name is the bare $name without the marker (used for herdr agent get/read).
