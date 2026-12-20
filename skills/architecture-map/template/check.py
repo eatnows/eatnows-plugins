@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""헤드리스 Chrome 으로 빌드 결과를 검사하고 상태별 스크린샷을 찍는다.
+"""Checks the build output with headless Chrome and takes per-state screenshots.
 
-사용: python3 check.py <out.nofonts.html> [--shot <png> "<js>"]...
-  검사(항상): 메인 노드 글자 넘침 · 간선 라벨이 노드와 겹침 · 모든 시나리오 전 단계(캡션 · 필터 · 켜진 노드/간선 · 칩/버튼이 덮이지 않음 · 패널 글자 넘침)
-             · 모든 노드의 내부 다이어그램(글자 넘침 · 화살표가 상자를 가로지름) · 스키마 표 유무. 결과는 stdout, 마지막 줄 errs:[...] 가 비어야 통과.
-  --shot:    페이지가 뜬 뒤 100ms 에 <js> 를 실행하고 찍는다. 예) --shot s5.png "selectScenario(4); await W(50); await showStep(1);"
-             rAF 애니메이션은 가상 시간에서 끝나지 않으므로 중간 상태는 depart()/arrive()/mark()/cut() 로 직접 만든다.
-환경: CHROME 환경변수(기본 macOS 경로). 각 실행은 perl alarm 으로 120초 제한.
+Usage: python3 check.py <out.nofonts.html> [--shot <png> "<js>"]...
+  Checks (always): main node text overflow · edge labels overlapping nodes · every step of every scenario (caption · filter · lit nodes/edges · chips/buttons not covered · panel text overflow)
+             · every node's internal diagram (text overflow · arrow crossing a box) · presence of schema tables. Results go to stdout; passes only if the last line errs:[...] is empty.
+  --shot:    runs <js> 100ms after the page loads, then takes the shot. e.g. --shot s5.png "selectScenario(4); await W(50); await showStep(1);"
+             rAF animations never finish in virtual time, so build mid-states directly with depart()/arrive()/mark()/cut().
+Environment: CHROME environment variable (default: macOS path). Each run is limited to 120 seconds by perl alarm.
 """
 import os, pathlib, re, html as H, subprocess, sys
 
@@ -20,9 +20,9 @@ CHECK = r"""
     out.push('nodes: ' + nodes.map(n => n.id).join(',') + ' | edges: ' + EDGES.length + ' | scenarios: ' + SCENARIOS.length);
     document.querySelectorAll('.node').forEach(g => { const r = g.querySelector('rect.body'), R = +r.getAttribute('x') + +r.getAttribute('width') - 10; g.querySelectorAll('text').forEach(tx => { const b = tx.getBBox(); if (b.x + b.width > R) errs.push(`node ${g.dataset.id} text overflow ${Math.round(b.x + b.width - R)}px: ${tx.textContent.slice(0, 30)}`); }); });
     document.querySelectorAll('.edge rect.lb').forEach(l => { const b = { x:+l.getAttribute('x'), y:+l.getAttribute('y'), w:+l.getAttribute('width'), h:+l.getAttribute('height') }; nodes.forEach(n => { if (b.x < n.x+n.w && b.x+b.w > n.x && b.y < n.y+n.h && b.y+b.h > n.y) errs.push(`label ${l.parentNode.dataset.id} overlaps node ${n.id}`); }); });
-    // 진짜 travel 의 드라이런 분기 — Promise 밖에서 즉시 끝나야 한다
+    // the real travel's dry-run branch — must finish immediately, outside the Promise
     DRY = true; const okDry = await Promise.race([travel(EDGES[0].id).then(() => true), new Promise(r => setTimeout(() => r(false), 300))]); DRY = false; if (!okDry) errs.push('travel DRY branch hangs');
-    // 이후는 애니메이션 스텁(가상 시간에선 rAF 가 안 돈다) — 출발·도착 표시는 그대로 낸다
+    // from here on, an animation stub (rAF does not run in virtual time) — departure · arrival markers are still emitted
     travel = (id, o = {}) => { if (DRY) { dryRec.edges.add(id); return Promise.resolve(); } if (recordEdges) recordEdges.add(id); const E = EDGES.find(x => x.id === id); if (!E) throw new Error('no edge ' + id); depart(id, o.reverse ? E.to : E.from); return new Promise(r => setTimeout(() => { arrive(o.reverse ? E.from : E.to); r(); }, 5)); };
     for (let i = 0; i < SCENARIOS.length; i++) { selectScenario(i); await new Promise(r => setTimeout(r, 30)); const N = SCENARIOS[i].steps.length;
       for (let k = 0; k < N; k++) { try { await showStep(k); } catch (e) { errs.push(`S${i+1}/${k+1}: ${e.message}`); }
