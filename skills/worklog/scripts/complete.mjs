@@ -86,7 +86,7 @@ for (let i = 0; ; i++) {
   if (i === 100) {
     let pid = "?";
     try { pid = fs.readFileSync(path.join(LOCK, "pid"), "utf8").trim() || "?"; } catch {}
-    stop(`lock held for 10s: ${LOCK} (pid ${pid} still running?${lexists(`${LOCK}.reclaim`) ? ` or a stale ${LOCK}.reclaim` : ""})`);
+    stop(`lock held for 10s: ${LOCK} (pid ${pid}; if it is dead, remove ${LOCK} and ${LOCK}.reclaim)`);
   }
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
 }
