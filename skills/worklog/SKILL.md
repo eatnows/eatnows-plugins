@@ -301,7 +301,7 @@ Finished notes are kept separately in `archives`. A project hub is moved to `arc
 
 **When.** On a completion-handling call (`status: done`), or when the user says "this task is done". Do it **without asking** and report the result.
 
-**Script first.** When the call only marks an existing note done (a `key`, nothing new to write), run `node <this skill's folder>/scripts/complete.mjs <key>` first. Exit 0 prints **`Logged: <note path> (updated)`**: done, report that line. Any other exit (1: wrote nothing, 2: stopped partway) gives the reason on one line: follow this section by hand. It covers only `para` · `entry` · obsidian/markdown and stops on anything it is unsure of, so exit 1 is the normal fallback, not an error. Parallel calls are safe (they take turns).
+**Script first.** When the call only marks an existing note done (a `key`, nothing new to write), run `node <this skill's folder>/scripts/complete.mjs <key>` first. Exit 0 prints **`Logged: <note path> (updated)`**: done, report that line. Any other exit (1: wrote nothing, 2: stopped partway) gives the reason on one line: follow this section by hand. It covers only `para` · `entry` · obsidian/markdown and stops on anything it is unsure of, so exit 1 is the normal fallback, not an error. Script calls on one vault take turns (lock: `<root>/.worklog-complete.lock`).
 
 **Archive path** = the note path with its first segment, the category folder, replaced by `categories.archives` (`projects/Billing/2026/a.md` → `4-Archives/Billing/2026/a.md`). Subfolders and the file name stay as they are.
 
