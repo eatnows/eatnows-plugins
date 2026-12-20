@@ -322,21 +322,21 @@ svg.inner .icls { cursor:pointer; } svg.inner .icls.on rect.b { stroke:var(--c);
 
 <div class="app">
   <div class="top">
-    <h1>@@TITLE@@</h1><button class="sbtn" id="scenBtn" title="유저 시나리오 패널">☰ 시나리오</button>
+    <h1>@@TITLE@@</h1><button class="sbtn" id="scenBtn" title="User scenario panel">☰ Scenarios</button>
     <div class="legend" id="legend"></div>
-    <details class="help"><summary title="조작법">?</summary><ul>
-      <li><b>빈 곳 드래그</b>화면 이동 · 휠/핀치 = 확대</li>
-      <li><b>상자 클릭</b>내부 클래스 · 메시지 흐름</li>
-      <li><b>화살표 클릭</b>관계 설명</li>
-      <li><b>왼쪽 목록</b>유저 시나리오 · ▶ 재생 · ‹ › 한 단계씩</li>
-      <li><b>배치 편집</b>상자 · 라벨 끌어 옮기기 · 모서리 = 크기</li>
-      <li><b>Esc</b>드로어 닫기</li>
+    <details class="help"><summary title="Controls">?</summary><ul>
+      <li><b>Drag empty space</b>Pan · wheel/pinch = zoom</li>
+      <li><b>Click a box</b>Internal classes · message flow</li>
+      <li><b>Click an arrow</b>Relationship details</li>
+      <li><b>Left list</b>User scenarios · ▶ Play · ‹ › one step at a time</li>
+      <li><b>Edit layout</b>Drag boxes · labels to move them · corner = size</li>
+      <li><b>Esc</b>Close the drawer</li>
     </ul></details>
   </div>
   <div class="stage" id="stage">
-    <aside class="scen" id="scen" aria-label="유저 시나리오"><div class="shead"><b>유저 시나리오</b><button class="x" id="scenClose" aria-label="패널 닫기">×</button><span>시나리오 클릭 = 선택 · ‹ › = 한 단계씩 · ▶ = 재생 — 캔버스 위에서 트래픽이 흐른다</span></div><div class="slist" id="slist"></div></aside>
+    <aside class="scen" id="scen" aria-label="User scenarios"><div class="shead"><b>User scenarios</b><button class="x" id="scenClose" aria-label="Close panel">×</button><span>Click a scenario = select · ‹ › = one step at a time · ▶ = play — traffic flows across the canvas</span></div><div class="slist" id="slist"></div></aside>
     <div class="chips" id="chips"></div>
-    <svg id="map" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-label="아키텍처 맵">
+    <svg id="map" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-label="Architecture map">
       <defs>
         <marker id="m" markerWidth="11" markerHeight="10" refX="9.5" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0.5 L10,5 L0,9.5 L2.5,5 z"/></marker>
         <marker id="mhl" markerWidth="11" markerHeight="10" refX="9.5" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0.5 L10,5 L0,9.5 L2.5,5 z"/></marker>
@@ -349,24 +349,24 @@ svg.inner .icls { cursor:pointer; } svg.inner .icls.on rect.b { stroke:var(--c);
       <g id="world"></g>
     </svg>
     <div class="ctl">
-      <button id="zin" title="확대">＋</button><button id="zout" title="축소">－</button><button id="fit" title="전체 보기">전체</button>
+      <button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button><button id="fit" title="Show all">All</button>
       <span class="sep"></span>
-      <button id="sprev" title="이전 단계 (←)">‹</button><button id="play">▶ 재생</button><button id="snext" title="다음 단계 (→)">›</button><button id="speed" title="재생 속도 — 단계마다 설명을 읽을 시간을 준다">보통</button>
+      <button id="sprev" title="Previous step (←)">‹</button><button id="play">▶ Play</button><button id="snext" title="Next step (→)">›</button><button id="speed" title="Playback speed — gives time to read each step's description">Normal</button>
       <span class="sep"></span>
-      <button id="flow">흐름 끄기</button>
+      <button id="flow">Flow off</button>
       <span class="sep"></span>
-      <button id="edit" title="상자 · 묶음 상자 · 간선 라벨을 끌어 옮긴다. 빈 곳은 화면 이동">✥ 배치 편집</button><button id="lcopy" title="옮긴 좌표를 JSON 으로 복사">배치 복사</button><button id="lreset" title="원래 배치로 되돌린다">되돌리기</button>
+      <button id="edit" title="Drag boxes · group boxes · edge labels to move them. Empty space pans the view">✥ Edit layout</button><button id="lcopy" title="Copy the moved coordinates as JSON">Copy layout</button><button id="lreset" title="Restore the original layout">Reset layout</button>
     </div>
-    <textarea class="lout" id="lout" hidden readonly aria-label="배치 JSON"></textarea>
+    <textarea class="lout" id="lout" hidden readonly aria-label="Layout JSON"></textarea>
     <div class="caption" id="caption"></div>
     <aside class="drawer" id="drawer" aria-live="polite">
-      <div class="dgrip" id="dGrip" title="끌어서 폭 조절 · 두 번 클릭 = 기본 폭"></div>
+      <div class="dgrip" id="dGrip" title="Drag to resize · double-click = default width"></div>
       <header>
         <div><p class="kicker" id="dKicker"></p><h2 id="dTitle"></h2><p id="dRole"></p></div>
-        <button class="w" id="dWide" title="드로어 넓게/좁게">⇔ 넓게</button><button class="x" id="dClose" aria-label="닫기">×</button>
+        <button class="w" id="dWide" title="Widen/narrow the drawer">⇔ Wide</button><button class="x" id="dClose" aria-label="Close">×</button>
       </header>
       <div class="body" id="dBody"></div>
-      <div class="foot"><button class="primary" id="dFocus">이 요소로 확대</button><button id="dReset">전체 보기</button></div>
+      <div class="foot"><button class="primary" id="dFocus">Zoom to this element</button><button id="dReset">Show all</button></div>
     </aside>
   </div>
 </div>
@@ -416,7 +416,7 @@ function imid(pts, placed) { // if within 20px of another badge, shift it to the
 const iesc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function innerHtml(specs) {
   const list = Array.isArray(specs) ? specs : [specs];
-  return `<h3>내부 — 클래스 간 메시지</h3><div class="ilegend"><span class="n">신규</span><span class="e">재사용</span><span class="p">포트(인터페이스)</span><span class="x">외부</span><span class="l">후속</span></div>` +
+  return `<h3>Inside — messages between classes</h3><div class="ilegend"><span class="n">New</span><span class="e">Reused</span><span class="p">Port (interface)</span><span class="x">External</span><span class="l">Follow-up</span></div>` +
     list.map((spec, i) => (spec.title ? `<h4 class="ititle">${spec.title}</h4>` : '') + innerOne(spec, i)).join('');
 }
 function innerOne(spec, di) {
@@ -430,16 +430,16 @@ function innerOne(spec, di) {
     const mid = imid(pts, placed);
     return `<g class="imsg${m.dashed ? ' dashed' : ''}" data-n="${m.n}"><path class="hit" d="M${pts.map(p => p.join(',')).join(' L')}"/><path marker-end="url(#im)" d="M${pts.map(p => p.join(',')).join(' L')}"/><circle cx="${mid[0]}" cy="${mid[1]}" r="9"/><text x="${mid[0]}" y="${mid[1]+3.5}">${m.n}</text></g>`;
   }).join('');
-  const KIND = { existing:['재사용', 28], port:['«port»', 30], later:['후속', 22] };
+  const KIND = { existing:['reused', 34], port:['«port»', 30], later:['follow-up', 44] };
   const svgNodes = nodes.map(n => `<g class="icls ${n.kind||'new'}" data-id="${n.id}" style="--c:var(--${n.layer});--cs:var(--${n.layer}-s)"><rect class="b" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.kind === 'port' ? 11 : 6}"/><rect class="bar" x="${n.x+2}" y="${n.y+6}" width="2.5" height="${n.h-12}" rx="1.25"/>` +
     `<text class="nm" x="${n.x+8}" y="${n.y+17}"${n.name.length * 6.05 > n.w - 14 ? ` textLength="${n.w-14}" lengthAdjust="spacingAndGlyphs"` : ''}>${iesc(n.name)}</text>` +
     n.notes.map((t, i) => `<text class="nt" x="${n.x+8}" y="${n.y+31+i*13}">${iesc(t)}</text>`).join('') +
     (KIND[n.kind] ? `<rect class="kp" x="${n.x+n.w-10-KIND[n.kind][1]}" y="${n.y-6}" width="${KIND[n.kind][1]}" height="12" rx="6"/><text class="ex" x="${n.x+n.w-10-KIND[n.kind][1]/2}" y="${n.y+2.6}" text-anchor="middle">${KIND[n.kind][0]}</text>` : '') + `</g>`).join('');
   const list = spec.msgs.map(m => `<li data-n="${m.n}" data-from="${m.from}" data-to="${m.to}"><b>${m.n}</b><span class="ft">${iesc(pos[m.from]?.name || m.from)} → ${iesc(pos[m.to]?.name || m.to)}</span><span class="lb">${m.label}</span></li>`).join('');
-  const ctl = `<div class="istep"><button class="prev" title="이전 단계 (←)">‹</button><span class="pos">단계 — / ${spec.msgs.length}</span><button class="next" title="다음 단계 (→)">›</button><button class="reset" title="처음으로">⟲</button><span class="cap"><span class="hint">‹ › = 메시지 한 단계씩 · 클래스 상자 클릭 = 역할 — 여기에 뜬다</span></span></div>`;
+  const ctl = `<div class="istep"><button class="prev" title="Previous step (←)">‹</button><span class="pos">Step — / ${spec.msgs.length}</span><button class="next" title="Next step (→)">›</button><button class="reset" title="Back to start">⟲</button><span class="cap"><span class="hint">‹ › = one message at a time · click a class box = its role — shown here</span></span></div>`;
   return `<div class="idiag" data-d="${di}">${ctl}<svg class="inner" viewBox="0 0 ${IW} ${h}" style="aspect-ratio:${IW}/${h}"><defs><marker id="im${di}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 z"/></marker></defs>${svgArrows.replaceAll('url(#im)', 'url(#im' + di + ')')}${svgNodes}</svg>` +
-    `<h4 class="isub">클래스 역할 — 왜 있고 무엇을 책임지나</h4><ul class="iroles">${(spec.roles||[]).map(([id, t]) => `<li data-id="${id}"><code>${iesc(pos[id]?.name || id)}</code><span>${t}</span></li>`).join('')}</ul>` +
-    `<h4 class="isub">메시지 — 무엇이 오가고 무슨 뜻인가 <small>(‹ › 로 한 단계씩)</small></h4><ol class="imsgs">${list}</ol></div>`;
+    `<h4 class="isub">Class roles — why each exists and what it is responsible for</h4><ul class="iroles">${(spec.roles||[]).map(([id, t]) => `<li data-id="${id}"><code>${iesc(pos[id]?.name || id)}</code><span>${t}</span></li>`).join('')}</ul>` +
+    `<h4 class="isub">Messages — what goes across and what it means <small>(‹ › one step at a time)</small></h4><ol class="imsgs">${list}</ol></div>`;
 }
 let activeDiag = null;
 function wireInner(root) {
@@ -453,11 +453,11 @@ function wireInner(root) {
       cur = Math.max(-1, Math.min(items.length - 1, i)); activeDiag = d;
       d.classList.toggle('stepping', cur >= 0);
       d.querySelectorAll('.cur, .sel').forEach(x => x.classList.remove('cur', 'sel'));
-      if (cur < 0) { pos.textContent = `단계 — / ${items.length}`; cap.innerHTML = '<span class="hint">‹ › = 메시지 한 단계씩 · 클래스 상자 클릭 = 역할 — 여기에 뜬다</span>'; return; }
+      if (cur < 0) { pos.textContent = `Step — / ${items.length}`; cap.innerHTML = '<span class="hint">‹ › = one message at a time · click a class box = its role — shown here</span>'; return; }
       const li = items[cur], n = li.dataset.n;
       li.classList.add('cur'); d.querySelector(`.imsg[data-n="${n}"]`)?.classList.add('cur');
       [li.dataset.from, li.dataset.to].forEach(id => d.querySelector(`.icls[data-id="${id}"]`)?.classList.add('cur'));
-      pos.textContent = `단계 ${n} / ${items.length}`; cap.innerHTML = `<span class="ft">${li.querySelector('.ft').innerHTML}</span><span class="lb">${li.querySelector('.lb').innerHTML}</span>`;
+      pos.textContent = `Step ${n} / ${items.length}`; cap.innerHTML = `<span class="ft">${li.querySelector('.ft').innerHTML}</span><span class="lb">${li.querySelector('.lb').innerHTML}</span>`;
     };
     d.querySelector('.istep .prev').onclick = () => d.set(cur - 1);
     d.querySelector('.istep .next').onclick = () => d.set(cur + 1);
@@ -467,7 +467,7 @@ function wireInner(root) {
     d.querySelectorAll('.iroles li, .icls').forEach(x => { x.addEventListener('pointerenter', () => onCls(x.dataset.id, true)); x.addEventListener('pointerleave', () => onCls(x.dataset.id, false)); });
     const showRole = id => { const li = d.querySelector(`.iroles li[data-id="${id}"]`); if (!li) return;
       d.querySelectorAll('.icls.sel, .iroles li.sel').forEach(x => x.classList.remove('sel')); d.querySelector(`.icls[data-id="${id}"]`)?.classList.add('sel'); li.classList.add('sel');
-      cap.innerHTML = `<span class="ft">역할 · ${li.querySelector('code').innerHTML}</span><span class="lb">${li.querySelector('span').innerHTML}</span>`; };
+      cap.innerHTML = `<span class="ft">Role · ${li.querySelector('code').innerHTML}</span><span class="lb">${li.querySelector('span').innerHTML}</span>`; };
     d.querySelectorAll('.icls').forEach(g => g.addEventListener('click', () => showRole(g.dataset.id)));
     d.querySelectorAll('.iroles li').forEach(li => li.addEventListener('click', () => showRole(li.dataset.id)));
     d.querySelectorAll('.imsg').forEach(g => g.addEventListener('click', () => d.set(items.findIndex(li => li.dataset.n === g.dataset.n))));
@@ -482,7 +482,7 @@ function stepActive(delta) { const d = activeDiag || document.querySelector('#dB
 // ---------- Drawer body: tabs (flow · roles · messages | module memo) ----------
 function drawerBody(innerSpecs, memoHtml, schemaHtml = '') {
   if (!innerSpecs) return memoHtml;
-  return `<div class="tabs"><button class="on" data-t="flow">흐름 · 역할 · 메시지</button><button data-t="memo">모듈 메모 · 결정</button></div>` +
+  return `<div class="tabs"><button class="on" data-t="flow">Flow · roles · messages</button><button data-t="memo">Module memo · decisions</button></div>` +
     `<div class="tab" data-t="flow">${innerHtml(innerSpecs)}${schemaHtml}${LINKS.order ? `<p class="ilink">${LINKS.order.note || ''}<a href="${LINKS.order.href}" target="_blank" rel="noopener">${LINKS.order.label}</a></p>` : ''}</div><div class="tab" data-t="memo" hidden>${memoHtml}</div>`;
 }
 function wireTabs(root) {
@@ -509,7 +509,7 @@ const GLYPH = { apps:'◧', domain:'◆', infra:'▤', common:'○', ext:'⬡' }
 document.getElementById('legend').innerHTML = Object.entries(LAYER).map(([k, v]) => `<span style="--c:var(--${k});--cs:var(--${k}-s)"><i>${glyph(k)}</i>${iesc(v)}</span>`).join('');
 el('rect', { x:-4000, y:-4000, width:9600, height:8900, fill:'url(#dots)', class:'grid' }, world);
 
-// Layout — coordinates moved by dragging stay only in this browser (localStorage). They become the source of truth only once taken out with 「배치 복사」 (copy layout) and written into map.js.
+// Layout — coordinates moved by dragging stay only in this browser (localStorage). They become the source of truth only once taken out with 「Copy layout」 and written into map.js.
 const LKEY = 'layout:' + document.title;
 const ORIG = { nodes: Object.fromEntries(NODES.map(n => [n.id, [n.x, n.y, n.w, n.h]])), edges: Object.fromEntries(EDGES.map(e => [e.id, [e.path, e.lx, e.ly]])) };
 const applyLayout = L => { NODES.forEach(n => { const p = L.nodes?.[n.id]; if (p) { [n.x, n.y] = p; if (p.length > 2) [n.w, n.h] = p.slice(2); } }); EDGES.forEach(e => { const p = L.edges?.[e.id]; if (p) [e.path, e.lx, e.ly] = p; }); };
@@ -610,7 +610,7 @@ const setEdit = v => { edit = v; svg.classList.toggle('edit', v); editBtn.classL
 editBtn.onclick = () => setEdit(!edit); setEdit(edit);
 document.getElementById('lreset').onclick = resetLayout;
 document.getElementById('lcopy').onclick = async ev => { const j = layoutJson(), b = ev.currentTarget;
-  try { await navigator.clipboard.writeText(j); b.textContent = '복사됨'; setTimeout(() => { b.textContent = '배치 복사'; }, 1500); }
+  try { await navigator.clipboard.writeText(j); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy layout'; }, 1500); }
   catch { lout.value = j; lout.hidden = false; lout.focus(); lout.select(); } };
 
 const ptrs = new Map(); let drag = null, pinch = null, moved = 0;
@@ -645,7 +645,7 @@ function open(id) {
   if (n) { document.querySelector(`.node[data-id="${id}"]`).classList.add('active');
     EDGES.filter(x => x.from===id || x.to===id).forEach(x => { document.querySelector(`.edge[data-id="${x.id}"]`).classList.add('hl'); document.querySelector(`.node[data-id="${x.from===id?x.to:x.from}"]`)?.classList.add('near'); }); }
   else { document.querySelector(`.edge[data-id="${id}"]`).classList.add('active'); [e.from, e.to].forEach(k => document.querySelector(`.node[data-id="${k}"]`)?.classList.add('near')); }
-  const kicker = n ? LAYER[n.layer] : `관계 · ${byId[e.from].title} → ${byId[e.to].title}`;
+  const kicker = n ? LAYER[n.layer] : `Relation · ${byId[e.from].title} → ${byId[e.to].title}`;
   document.getElementById('dKicker').textContent = kicker;
   drawer.style.setProperty('--dc', n ? `var(--${n.layer})` : 'var(--accent)');
   document.getElementById('dTitle').textContent = n ? n.title : e.label;
@@ -678,7 +678,7 @@ apply();
 // ---------- Traffic flow animation ----------
 const flowBtn = document.getElementById('flow'), playBtn = document.getElementById('play'), cap = document.getElementById('caption');
 let flowing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-const setFlow = v => { flowing = v; svg.classList.toggle('flowing', v); flowBtn.textContent = v ? '흐름 끄기' : '흐름 켜기'; };
+const setFlow = v => { flowing = v; svg.classList.toggle('flowing', v); flowBtn.textContent = v ? 'Flow off' : 'Flow on'; };
 flowBtn.onclick = () => setFlow(!flowing); setFlow(flowing);
 
 const pathOf = id => document.querySelector(`.edge[data-id="${id}"] path.line`);
@@ -717,9 +717,9 @@ const sse = (id, o = {}) => [id, Object.assign({ reverse: true, dur: 900, count:
 // light up affected elements while traffic moves — departure: edge + sender, arrival: receiver (+ pulse)
 const depart = (edgeId, sender) => { document.querySelector(`.edge[data-id="${edgeId}"]`)?.classList.add('step'); document.querySelector(`.node[data-id="${sender}"]`)?.classList.add('cur'); };
 const arrive = (receiver) => { const n = document.querySelector(`.node[data-id="${receiver}"]`); if (!n) return; n.classList.add('cur'); n.classList.remove('hit'); void n.getBoundingClientRect(); n.classList.add('hit'); setTimeout(() => n.classList.remove('hit'), 700); };
-const STATE = { dead:['✕', '다운'], fail:['!', '실패'], cut:['⚡', '끊김'], err:['↩', '에러 응답'], ok:['✓', '정상'] };
+const STATE = { dead:['✕', 'Down'], fail:['!', 'Failed'], cut:['⚡', 'Disconnected'], err:['↩', 'Error response'], ok:['✓', 'OK'] };
 const stBadge = (id, cls) => { const n = byId[id], g = document.querySelector(`.node[data-id="${id}"]`); if (!n || !g) return; g.querySelector('.stb')?.remove();
-  const b = el('g', {class:'stb ' + cls}, g), [ic, lb] = STATE[cls]; el('rect', {x:n.x+12, y:n.y-11, width:26 + lb.length*12.5, height:22, rx:11}, b); txt(b, n.x+22, n.y+4.5, `${ic} ${lb}`, ''); };
+  const b = el('g', {class:'stb ' + cls}, g), [ic, lb] = STATE[cls]; el('rect', {x:n.x+12, y:n.y-11, width:26 + lb.length*7.5, height:22, rx:11}, b); txt(b, n.x+22, n.y+4.5, `${ic} ${lb}`, ''); };
 const mark = (cls, ...ids) => { if (DRY) { ids.forEach(id => dryRec.nodes.add(id)); dryRec.marks.add(cls); return; } if (recordNodes) ids.forEach(id => recordNodes.add(id)); ids.forEach(id => { document.querySelector(`.node[data-id="${id}"]`)?.classList.add(cls, 'cur'); stBadge(id, cls); }); };
 const cut = (...ids) => { if (DRY) { ids.forEach(id => dryRec.edges.add(id)); dryRec.marks.add('cut'); return; } if (recordEdges) ids.forEach(id => recordEdges.add(id));
   ids.forEach(id => { const g = document.querySelector(`.edge[data-id="${id}"]`); if (!g) return; g.classList.add('cut'); g.querySelector('.stb')?.remove();
@@ -764,13 +764,13 @@ async function runStep(k) {
 }
 const capFor = (i) => { const [n, text] = SCEN.steps[i]; return `<span class="sc">S${SCENARIOS.indexOf(SCEN) + 1}</span><b class="n">${n}</b>${text}<span class="pos">${i + 1} / ${SCEN.steps.length}</span>`; };
 async function showStep(i) {
-  playing = false; ++playTok; i = Math.max(-1, Math.min(SCEN.steps.length - 1, i)); stepIdx = i; clearStepHl(); close(); playBtn.textContent = '▶ 재생'; if (i >= 0 && !scenOpen) { scenOpen = true; renderScen(); } syncPanel();
+  playing = false; ++playTok; i = Math.max(-1, Math.min(SCEN.steps.length - 1, i)); stepIdx = i; clearStepHl(); close(); playBtn.textContent = '▶ Play'; if (i >= 0 && !scenOpen) { scenOpen = true; renderScen(); } syncPanel();
   if (i < 0) { cap.classList.remove('show'); clearRel(); return; }
   applyRel(await involved(SCEN)); if (stepIdx !== i) return;
   cap.innerHTML = capFor(i); cap.classList.add('show');
   await runStep(i);
 }
-const SPEEDS = [[0.5, '느리게'], [1, '보통'], [2, '빠르게']]; let SPEED = 1;
+const SPEEDS = [[0.5, 'Slow'], [1, 'Normal'], [2, 'Fast']]; let SPEED = 1;
 const speedBtn = document.getElementById('speed'), setSpeed = v => { SPEED = v; speedBtn.textContent = SPEEDS.find(x => x[0] === v)[1]; try { localStorage.setItem('mapSpeed', v); } catch {} };
 try { const v = +localStorage.getItem('mapSpeed'); if (SPEEDS.some(x => x[0] === v)) setSpeed(v); } catch {}
 speedBtn.onclick = () => setSpeed(SPEEDS[(SPEEDS.findIndex(x => x[0] === SPEED) + 1) % SPEEDS.length][0]);
@@ -781,14 +781,14 @@ const dwell = async (ms, me) => { cap.insertAdjacentHTML('beforeend', `<i class=
 let playTok = 0;
 async function play() {
   if (playing) { playing = false; return; }
-  const me = ++playTok; stepIdx = -1; clearStepHl(); ++stepToken; playing = true; playBtn.textContent = '■ 정지'; close(); applyRel(await involved(SCEN));
+  const me = ++playTok; stepIdx = -1; clearStepHl(); ++stepToken; playing = true; playBtn.textContent = '■ Stop'; close(); applyRel(await involved(SCEN));
   for (let k = 0; k < SCEN.steps.length; k++) {
     if (!playing || me !== playTok) break; stepIdx = k; syncPanel(); clearStepHl(); cap.innerHTML = capFor(k); cap.classList.add('show');
     await runStep(k); await dwell(readMs(SCEN.steps[k][1]), me);
   }
   if (me !== playTok) return; // moved on via ‹ › · a list click during playback — do not clear that screen
   if (playing) { cap.innerHTML = `<b class="n">✓</b>${SCEN.end}`; await dwell(readMs(SCEN.end), me); if (me !== playTok) return; }
-  cap.classList.remove('show'); clearStepHl(); playing = false; stepIdx = -1; syncPanel(); playBtn.textContent = '▶ 재생';
+  cap.classList.remove('show'); clearStepHl(); playing = false; stepIdx = -1; syncPanel(); playBtn.textContent = '▶ Play';
 }
 playBtn.onclick = play;
 document.getElementById('sprev').onclick = () => showStep(stepIdx - 1);
@@ -801,12 +801,12 @@ function renderScen() {
   SCENARIOS.forEach((sc, i) => {
     if (sc.g !== g) { g = sc.g; html += `<h3 class="sg">${g}</h3>`; }
     const on = sc === SCEN && scenOpen;
-    html += `<div class="sc${on ? ' on' : ''}${sc.later ? ' later' : ''}" data-i="${i}"><button class="sct"><b>${i + 1}</b><span>${sc.title}</span>${scenSt(sc).length || sc.later ? `<span class="sts">${scenSt(sc).map(stHtml).join('')}${sc.later ? '<em>후속</em>' : ''}</span>` : ''}</button>`;
+    html += `<div class="sc${on ? ' on' : ''}${sc.later ? ' later' : ''}" data-i="${i}"><button class="sct"><b>${i + 1}</b><span>${sc.title}</span>${scenSt(sc).length || sc.later ? `<span class="sts">${scenSt(sc).map(stHtml).join('')}${sc.later ? '<em>follow-up</em>' : ''}</span>` : ''}</button>`;
     if (on) html += `<div class="scb"><p class="sum">${sc.sum}</p>` +
-      `<div class="sctl"><button class="p" title="이전 단계 (←)">‹</button><button class="n" title="다음 단계 (→)">›</button><button class="r">▶ 재생</button><span class="pos"></span></div>` +
+      `<div class="sctl"><button class="p" title="Previous step (←)">‹</button><button class="n" title="Next step (→)">›</button><button class="r">▶ Play</button><span class="pos"></span></div>` +
       `<ol class="ssteps">${sc.steps.map(([n, t], k) => `<li data-k="${k}"${(sc._marks?.[k] || []).some(c => c !== 'ok') ? ' class="bad"' : ''}><b>${n}</b><span>${t}${sc._marks?.[k]?.length ? `<span class="sts">${sc._marks[k].map(stHtml).join('')}</span>` : ''}</span></li>`).join('')}</ol>` +
-      `<h4>어떻게 처리되나</h4><ul class="shandle">${sc.handle.map(x => `<li>${x}</li>`).join('')}</ul>` +
-      `<p class="send"><b>결과</b>${sc.end}</p></div>`;
+      `<h4>How it is handled</h4><ul class="shandle">${sc.handle.map(x => `<li>${x}</li>`).join('')}</ul>` +
+      `<p class="send"><b>Outcome</b>${sc.end}</p></div>`;
     html += `</div>`;
   });
   slist.innerHTML = html; syncPanel();
@@ -815,7 +815,7 @@ function renderScen() {
 function syncPanel() {
   slist.querySelectorAll('.ssteps li').forEach(li => li.classList.toggle('cur', +li.dataset.k === stepIdx));
   const pos = slist.querySelector('.sctl .pos'); if (pos) pos.textContent = stepIdx < 0 ? `— / ${SCEN.steps.length}` : `${stepIdx + 1} / ${SCEN.steps.length}`;
-  const r = slist.querySelector('.sctl .r'); if (r) r.textContent = playing ? '■ 정지' : '▶ 재생';
+  const r = slist.querySelector('.sctl .r'); if (r) r.textContent = playing ? '■ Stop' : '▶ Play';
   slist.querySelector('.ssteps li.cur')?.scrollIntoView({ block: 'nearest' });
 }
 function selectScenario(i) {
