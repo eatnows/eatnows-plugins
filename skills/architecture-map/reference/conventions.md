@@ -84,7 +84,7 @@ Helpers the template provides:
 
 travel options: `reverse` · `dur` · `count` · `gap` · `sse` · `err`. When a packet departs, the sending box and the edge light up; when it arrives, the receiving box lights up and pulses once. They stay lit after the step ends.
 
-- `mark` · `cut` · `er` double as failure markers — the pill on the canvas box · the ✕ on a broken edge · the scenario list badges (✕ down · ! failed · ⚡ disconnected · ↩ error response) and the step badges (✓ normal also appears here) come from these. If a failure scenario has no badge, that step is missing a `mark`/`cut`/`er`.
+- `mark` · `cut` · `er` double as failure markers — the pill on the canvas box · the ✕ on a broken edge · the scenario list badges (✕ Down · ! Failed · ⚡ Disconnected · ↩ Error response) and the step badges (✓ OK also appears here) come from these. If a failure scenario has no badge, that step is missing a `mark`/`cut`/`er`.
 - Scenario groups (`g`) go in the order **`Normal flow`** → **`Disconnect · outage`** → **`Rejection · conflict`** → **`Operation · lookup`** → **`Follow-up`**. `later:true` is the 「follow-up」 badge.
 - Each step must have at least one traffic. A step with only a description is caught by `check.py` as `nothing lit`.
 - A scenario's related elements are collected by dry-running (`DRY`) every step — only `travel` · `mark` · `cut` register elements, so do not put other DOM manipulation into a step function.
