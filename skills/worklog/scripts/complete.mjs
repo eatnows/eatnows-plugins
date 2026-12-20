@@ -4,15 +4,18 @@
 // exit 0: prints `Logged: <note path> (updated)`.
 // exit 1: wrote nothing; one-line reason on stderr — do it with the skill instead.
 // exit 2: stopped after some writes; reason on stderr — run the skill, it recomputes from the notes.
+// Whatever it is not sure about (other layouts, link forms it does not rewrite, non-UTF-8 or CRLF
+// files it would write, ...) stops with exit 1 before the first write.
 import fs from "node:fs";
 import path from "node:path";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 let wrote = false;
 function stop(why) {
   process.stderr.write(`worklog-complete: ${why}\n`);
   process.exit(wrote ? 2 : 1);
 }
+process.on("uncaughtException", (e) => stop(e.message));
 const env = process.env;
 const key = process.argv[2];
 if (!key || process.argv.length > 3) stop("usage: complete.mjs <key>");
@@ -50,6 +53,16 @@ function safe(p) {
 const BASE = path.resolve(ROOT, expand(cfg.folder || ""));
 if (!safe(BASE) || !fs.existsSync(BASE)) stop("folder is missing, outside root or behind a symlink");
 
+// ---- one completion at a time: two keys of one hub would otherwise each rewrite it from a stale read
+const LOCK = path.join(env.XDG_CACHE_HOME || path.join(env.HOME || "", ".cache"), "worklog", "complete.lock");
+fs.mkdirSync(path.dirname(LOCK), { recursive: true });
+for (let i = 0; ; i++) {
+  try { fs.mkdirSync(LOCK); break; } catch (e) { if (e.code !== "EEXIST") throw e; }
+  if (i === 100) stop(`lock held for 10s: ${LOCK} (remove it if no completion is running)`);
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+}
+process.on("exit", () => fs.rmSync(LOCK, { recursive: true, force: true }));
+
 // ---- read the vault: regular .md files only (symlinks and dot folders are skipped)
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -61,7 +74,8 @@ function walk(dir, out = []) {
   return out;
 }
 const files = walk(ROOT);
-const text = new Map(files.map((f) => [f, fs.readFileSync(f, "utf8")]));
+const raw = new Map(files.map((f) => [f, fs.readFileSync(f)]));
+const text = new Map([...raw].map(([f, b]) => [f, b.toString("utf8")]));
 
 const FM = /^---\n([\s\S]*?)\n---(?:\n|$)/;
 function fm(t) {
@@ -190,7 +204,29 @@ for (const [from] of moves) {
   const f = files.find((x) => re.test(out.get(x) ?? text.get(x)));
   if (f) stop(`path-style wikilink to ${s} in ${f}`);
 }
+// Character ranges of fenced code blocks (an unclosed fence runs to the end) and inline code spans.
+function codeRanges(t) {
+  const r = [];
+  let fence = null, start = 0, pos = 0;
+  for (const line of t.split("\n")) {
+    const m = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    if (fence) {
+      if (m && m[1][0] === fence[0] && m[1].length >= fence.length) { r.push([start, pos + line.length]); fence = null; }
+    } else if (m) { fence = m[1]; start = pos; }
+    else for (const c of line.matchAll(/(`+).*?\1/g)) r.push([pos + c.index, pos + c.index + c[0].length]);
+    pos += line.length + 1;
+  }
+  if (fence) r.push([start, t.length]);
+  return r;
+}
 function relink(t, from, to) {
+  const code = codeRanges(t);
+  const inCode = (i) => code.some(([a, b]) => i >= a && i < b);
+  // Link forms this script does not rewrite: stop if one of them would need it.
+  for (const m of t.matchAll(/^ {0,3}\[[^\]]+\]:[ \t]*<?([^\s>]+)|href=["']([^"']+)|\]\(<([^>]+)>/gm)) {
+    const abs = !inCode(m.index) && resolve(from, m[1] || m[2] || m[3]);
+    if (abs && (redirect.has(abs) || from !== to)) stop(`link form not rewritten by this script (${m[0].trim()}) in ${from}`);
+  }
   const fix = (href) => {
     const abs = resolve(from, href);
     if (!abs) return href;
@@ -200,7 +236,7 @@ function relink(t, from, to) {
     const frag = href.includes("#") ? href.slice(href.indexOf("#")) : "";
     return path.relative(path.dirname(to), target).split(path.sep).join("/").replace(/ /g, "%20") + frag;
   };
-  let r = t.replace(/\]\(([^)\s]+)/g, (_, h) => `](${fix(h)}`);
+  let r = t.replace(/\]\(([^)\s]+)/g, (all, h, i) => (inCode(i) ? all : `](${fix(h)}`));
   const m = FM.exec(r); // relative-path strings in frontmatter (markdown `related`, `source`)
   if (m) r = `---\n${m[1].replace(/(^|[\s[,"'])(\.\.?\/[^\s"'[\],]*\.md)(?=$|[\s\],"'])/gm, (_, p, h) => p + fix(h))}` + r.slice(4 + m[1].length);
   return r;
@@ -211,36 +247,46 @@ for (const f of files) {
   if (r !== t) out.set(f, r);
 }
 
-// ---- pre-write checks, then write (temp file → verify → no-clobber install → hash check)
+// ---- pre-write checks, then write (temp file → verify → no-clobber install → hash check).
+// Verification is by construction: each new content is the original with only the planned
+// frontmatter lines, the record line and link targets changed. The checks below guard the I/O.
 for (const [f, c] of out) if (c === text.get(f)) out.delete(f);
 for (const [, to] of moves) {
   if (lexists(to)) stop(`target exists: ${to}`);
   if (!safe(to)) stop(`target is outside root or behind a symlink: ${to}`);
 }
-for (const f of out.keys()) if (!safe(f)) stop(`outside root or behind a symlink: ${f}`);
+for (const f of out.keys()) {
+  if (!safe(f)) stop(`outside root or behind a symlink: ${f}`);
+  if (!Buffer.from(text.get(f)).equals(raw.get(f)) || text.get(f).includes("\r")) stop(`not plain UTF-8 with LF line ends: ${f}`);
+}
 
-const sha = (s) => createHash("sha256").update(s).digest("hex");
-function tmp(dir, base, content) {
-  const t = path.join(dir, `.${base}.${randomBytes(6).toString("hex")}`);
-  fs.writeFileSync(t, content, { flag: "wx" }); // exclusive create, like mktemp
-  if (sha(fs.readFileSync(t, "utf8")) !== sha(content) || !fm(content)) {
+const same = (f, b) => fs.readFileSync(f).equals(b);
+function tmp(dir, from, content) {
+  const t = path.join(dir, `.${path.basename(from)}.${randomBytes(6).toString("hex")}`);
+  const fd = fs.openSync(t, "wx", 0o600); // exclusive create, like mktemp
+  try {
+    try { fs.writeFileSync(fd, content); } finally { fs.closeSync(fd); }
+    fs.chmodSync(t, fs.statSync(from).mode & 0o777);
+    if (!same(t, Buffer.from(content)) || !fm(content) !== !fm(text.get(from))) throw new Error(`temp file did not verify for ${from}`);
+  } catch (e) {
     fs.rmSync(t, { force: true });
-    throw new Error(`temp file did not verify for ${base}`);
+    throw e;
   }
   return t;
 }
 function install(from, to, content) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
-  const t = tmp(path.dirname(to), path.basename(to), content);
+  const t = tmp(path.dirname(to), from, content);
   try { fs.linkSync(t, to); } finally { fs.rmSync(t, { force: true }); } // link = mv -n that fails loudly
   wrote = true;
-  if (!fs.lstatSync(to).isFile() || sha(fs.readFileSync(to, "utf8")) !== sha(content)) throw new Error(`installed file differs: ${to}`);
-  if (fs.readFileSync(from, "utf8") !== text.get(from)) throw new Error(`source changed meanwhile, kept both: ${from}`);
-  fs.unlinkSync(from);
+  const kept = `installed ${to}, source kept ${from}`;
+  if (!fs.lstatSync(to).isFile() || !same(to, Buffer.from(content))) throw new Error(`${kept}: installed file differs`);
+  if (!same(from, raw.get(from))) throw new Error(`${kept}: source changed meanwhile`);
+  try { fs.unlinkSync(from); } catch (e) { throw new Error(`${kept}: ${e.message}`); }
 }
 function replace(f, content) {
-  const t = tmp(path.dirname(f), path.basename(f), content);
-  if (fs.readFileSync(f, "utf8") !== text.get(f)) {
+  const t = tmp(path.dirname(f), f, content);
+  if (!same(f, raw.get(f))) {
     fs.rmSync(t, { force: true });
     throw new Error(`changed meanwhile: ${f}`);
   }
