@@ -22,10 +22,10 @@ When the call only marks an existing note done (a `key` and `status: done`, noth
 node "${CLAUDE_PLUGIN_ROOT}/skills/worklog/scripts/complete.mjs" <key>
 ```
 
-If `CLAUDE_PLUGIN_ROOT` is unset or that file is missing (a copied skill, Codex, other agents), use `scripts/complete.mjs` in the folder that holds this SKILL.md.
+If `CLAUDE_PLUGIN_ROOT` is unset or that file is missing (a copied skill, Codex, other agents), use `scripts/complete.mjs` in the folder that holds this SKILL.md. A `Cannot find module` error means the path was wrong, not exit 1: rerun with that path.
 
 - **Exit 0** prints **`Logged: <note path> (updated)`**. Report that line and stop. Read nothing else.
-- **Exit 1** (wrote nothing) or **exit 2** (stopped partway) prints the reason on one line. Finish by hand: read the files the table below lists for a `status: done` call; for exit 2, calling with the same `key` recomputes from the notes. The script covers only `para` · `entry` · obsidian/markdown and stops on anything it is unsure of, so exit 1 is the normal fallback, not an error.
+- **Exit 1** (wrote nothing) or **exit 2** (stopped partway) prints the reason on one line. Finish by hand: read the first row of the table below plus `references/completion.md` (and `hubs.md` · `date-index.md` when their rows apply); for exit 2, calling with the same `key` recomputes from the notes. The script covers only `para` · `entry` · obsidian/markdown and stops on anything it is unsure of, so exit 1 is the normal fallback, not an error.
 - Script calls on one vault take turns (lock: `<root>/.worklog-complete.lock`).
 
 ## Everything else
