@@ -14,7 +14,7 @@ hooks:
 
 Saves one piece of work as one note in a document app. It is a **local record for the user**, not external publishing. However, an external-service backend (Notion, etc.) is the same as publishing, so it needs user confirmation (`backends/CONTRACT.md`). It does not depend on any particular skill — the user calls it directly, or another skill calls it at its completion step (e.g. an orchestration skill calls it when a task is done).
 
-Text in **`bold code`** is a fixed token: write it exactly as shown, never translate or reword it. Everything else said to the user or another session (questions, confirmations, reports) is a template: write it in the user's language. The note itself is separate: its section headings and other note text follow the config `language` (§4).
+Text in **`bold code`** is a fixed token: write it exactly as shown, never translate or reword it. Only the `<angle-bracket>` placeholders inside a token are filled in (a path, key, reason, time or number); the rest stays exact. Where several tokens are listed as alternatives separated by `|`, write exactly one of them. Code inside an ordinary bold sentence is not a token. Everything else said to the user or another session (questions, confirmations, reports) is a template: write it in the user's language. The note itself is separate: its section headings and other note text follow the config `language` (§4).
 
 ## 1. Reading the config
 
