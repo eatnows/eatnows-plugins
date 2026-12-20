@@ -9,7 +9,7 @@
 #   ORCH_LATEST=0  turns off the latest-version lookup done when creating a session (default: on; on lookup failure, the table value below).
 #   ORCH_EFFORT specify effort directly (default medium).
 # Values given directly as agent args, like `-- --model <id> --effort <lv>`, take top precedence.
-# Only for claude, the session name (--name) is set to "<square> <role> <name>".
+# Only for claude, the session name (--name) is set to "<marker> <role> <name>".
 set -euo pipefail
 test "${HERDR_ENV:-}" = 1 || { echo "not inside a Herdr pane (HERDR_ENV != 1)" >&2; exit 1; }
 
@@ -123,18 +123,18 @@ else
   [ -n "$pane" ] && [ "$pane" != null ] || { echo "pane split failed" >&2; exit 1; }
 fi
 
-# Role marker — the name suffix decides a colored square + one English word.
+# Role marker — the name suffix decides a star or fruit emoji + one English word.
 case "$name" in
-  *-mgr|*-mgr-*) role="⬜ manager" ;;
-  *-work|*-work-*|*-work[0-9]*) role="🟨 code" ;;
-  *-doc|*-doc-*|*-doc[0-9]*) role="🟨 doc" ;;
-  *-review|*-review-*|*-review[0-9]*) role="🟪 review" ;;
-  *-verify|*-verify-*|*-verify[0-9]*) role="🟪 verify" ;;
-  *-data|*-data-*|*-search|*-search-*) role="🟧 search" ;;
-  *) role="🟧 analysis" ;;
+  *-mgr|*-mgr-*) role="⭐ manager" ;;
+  *-work|*-work-*|*-work[0-9]*) role="🍏 code" ;;
+  *-doc|*-doc-*|*-doc[0-9]*) role="🍋 doc" ;;
+  *-review|*-review-*|*-review[0-9]*) role="🍎 review" ;;
+  *-verify|*-verify-*|*-verify[0-9]*) role="🍇 verify" ;;
+  *-data|*-data-*|*-search|*-search-*) role="🍊 search" ;;
+  *) role="🫐 analysis" ;;
 esac
-# The Claude session name is "<square> <role> <Herdr name>" — this whole string is the SendMessage address (it appears exactly like this in ListAgents).
-# The Herdr agent name is the bare $name without the square (used for herdr agent get/read).
+# The Claude session name is "<marker> <role> <Herdr name>" — this whole string is the SendMessage address (it appears exactly like this in ListAgents).
+# The Herdr agent name is the bare $name without the marker (used for herdr agent get/read).
 [ "$kind" = claude ] && case " $* " in *" --name "*|*" --name="*|*" -n "*) ;; *) set -- --name "$role $name" "$@" ;; esac
 # In a just-created pane the shell often isn't ready yet, so the first start tends to fail silently — trying only once dies leaving an empty pane.
 # Don't trust start's exit code (agent_not_ready false alarms); check actual occupancy, and start again if it didn't come up.
