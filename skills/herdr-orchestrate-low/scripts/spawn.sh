@@ -4,7 +4,7 @@
 #        spawn.sh <name> <cwd> [right|down] [split-from-pane-id] [-- <agent args...>]   split an existing pane
 # Environment variables (all optional):
 #   ORCH_KIND   agent kind (claude|codex|agy|cursor|copilot …, a herdr agent start --kind value). Default claude.
-#   ORCH_TIER   mid (default: manager · large tasks · reviews) | light (simple tasks like search · lookups · analysis)
+#   ORCH_TIER   mid (default: manager · work · review · analysis) | light (simple classification · lookups such as web search)
 #   ORCH_MODEL  specify the model directly. ORCH_MODEL_<KIND>_<TIER> can instead change just the per-tier default.
 #   ORCH_LATEST=0  turns off the latest-version lookup done when creating a session (default: on; on lookup failure, the table value below).
 #   ORCH_EFFORT specify effort directly (default medium).
