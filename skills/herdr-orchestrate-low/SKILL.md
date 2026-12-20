@@ -23,7 +23,7 @@ This document is written for Claude Code. In Codex · Antigravity (agy) · Curso
   - Send: `herdr agent prompt <name> "<brief body>"` (the name is the bare Herdr name without the marker, e.g. `abc1-work`).
   - Reply: put "Write the result to `<board folder>/<name>.reply.md`" in the brief, together with the first line that session's role requires (next bullet), and the manager reads that file.
   - First line by role: for review and verification sessions it is the §4 verdict (**`APPROVE`** | **`CHANGES`**), in the reply file too. For a manager session the file is its §7 final report as is, so its first line is the report heading, which starts with the colored circle given in the brief (see 「Reporting」 in the manager brief); there is no separate status line. Every other session uses **`DONE`** | **`BLOCKED: <one line>`**.
-  - Readback (§1 「Readback first」): the restatement goes to `<board folder>/<name>.readback.md`, not the reply file. Send **`GO`** or the correction with `herdr agent prompt`.
+  - Readback (§1 「Readback first」): put "Write the restatement to `<board folder>/<name>.readback.md`" in the brief, next to the reply line. After the first wait, read that file. If only the reply file is there, the session skipped readback. Send each correction or **`GO`** with `herdr agent prompt`.
   - Wait: `herdr agent wait <name>` (by default until it becomes one of idle · done · blocked). If stuck, `herdr agent read <name> --source visible`.
 - **Model · effort** — read them as the `mid` · `light` tiers of the table below. Agents not in the table (`cursor` · `copilot`, etc.) have no tier defaults, so pass only the values the user gave via `-- <agent args>`.
 - **Loading skills** — replace 「the Skill tool」 with that agent's way of loading skills (usually mentioning the name, or `$name`).
@@ -123,8 +123,8 @@ Briefs · reports · reviews · fix instructions are all exchanged as Claude int
 
 - **Who** — a new work · doc session, and a manager session (also one taking over in §8). Not review · verification · data sessions (a review restated and corrected by the sender is no longer independent), and not follow-ups to a session that already has the task (fixes · re-checks · PR instructions).
 - **The brief line** — "If the `readback` skill (`elp:readback` as a plugin) is in your skill list, run it first, send the restatement as your first reply, and wait for **`GO`**. If not, skip this and start."
-- **Checking it** — compare the restatement with the user's original words, not with your brief. If it matches, send **`GO`**. If not, send the correction. Ask the user (a manager asks main) only what the user alone can answer.
-- **Sending `GO`** — attach `notify_when_idle: true` again. The idle notice you subscribed to with the brief was used up by the restatement.
+- **Checking it** — compare the restatement with the user's original words, not with your brief. If it matches, send **`GO`**. If not, send the correction and ask for a new restatement. Ask the user (a manager asks main) only what the user alone can answer.
+- **Every reply** — attach `notify_when_idle: true` to each correction and **`GO`**. The previous idle notice was used up by the restatement.
 
 ### Decide where the work happens
 
