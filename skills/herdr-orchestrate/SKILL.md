@@ -388,7 +388,7 @@ Only if worklog's config exists (`WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/
 - **While the PR is open** — any later instruction to the writer (e.g. the user's review) says 「update the worklog note `<key>`」, done in that same turn.
 - **Merge** — in the turn it confirms the merge (§7), main invokes the worklog skill with that `key` and `status: done`, nothing else. How it is marked done, moved and linked is worklog's. Read only the result line.
 - **Closed without merge** — main tells the user about the note and asks what to do.
-- **No PR** (research · docs) — the manager writes it when the work is reported, as `status: done` if no verification is needed, else `active`. When it passes (**`APPROVE`**, or every remaining finding rejected and accepted by the manager), the managing session sets it to `done` — status only. **`BLOCKED`** · round-3 **`CHANGES`** stay `active`.
+- **No PR** (research · docs) — the manager writes it when the work is reported, as `status: done` if no verification is needed, else `active`. When it passes (**`APPROVE`**, or every remaining finding rejected and accepted by the manager), the manager sets it to `done` — status only. **`BLOCKED`** · round-3 **`CHANGES`** stay `active`.
 - **Data sessions only** (lookups · analysis) — no note. Only if the user asks for one, main writes it from the conclusion it already has, as `status: done`.
 - **Fallback** — if the writer has no worklog skill or isn't Claude (codex etc.), main invokes worklog itself from its report — if main has no worklog skill either, skip.
 - A failure doesn't block. One line in the report: **`log failed:`** `<reason>`; retry in the writer's next working turn.
