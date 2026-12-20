@@ -14,6 +14,8 @@ hooks:
 
 Saves one piece of work as one note in a document app. It is a **local record for the user**, not external publishing. However, an external-service backend (Notion, etc.) is the same as publishing, so it needs user confirmation (`backends/CONTRACT.md`). It does not depend on any particular skill — the user calls it directly, or another skill calls it at its completion step (e.g. an orchestration skill calls it when a task is done).
 
+Text in **`bold code`** is a fixed token: write it exactly as shown, never translate or reword it. Everything else said to the user or another session (questions, confirmations, reports) is a template: write it in the user's language. The note itself is separate: its section headings and other note text follow the config `language` (§4).
+
 ## 1. Reading the config
 
 Location (earlier wins): environment variable `WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/config.json` → `~/.config/worklog/config.json`.
@@ -61,7 +63,7 @@ Only `backend` · `root` are required; everything else can be omitted (the defau
 
 Do not write the record. Ask the user ordinary questions: which document app (obsidian · markdown folder), `root`, subfolder, language, and **how to classify and store notes** (PARA · date folders · flat in one folder · custom definition; a date index can optionally be added to PARA). Show the default config for the chosen preset (§3), get confirmation, then create the config file (`mkdir -p` only the config file's parent folder). Use only values the user stated — do not decide defaults on their behalf or fill anything in by guessing.
 
-**When another session calls on the user's behalf.** If the caller explicitly includes `approvedBy: user` and the values the user decided (a `firstSetup` object: `backend` · `root` · optional keys) in the input, write the config file with those values without asking, and state the written values verbatim in the report. Without that explicit input, ask the user directly. Approval covers only values the user actually stated — the caller must not fabricate user approval and pass it along.
+**When another session calls on the user's behalf.** If the caller explicitly includes **`approvedBy: user`** and the values the user decided (a `firstSetup` object: `backend` · `root` · optional keys) in the input, write the config file with those values without asking, and state the written values verbatim in the report. Without that explicit input, ask the user directly. Approval covers only values the user actually stated — the caller must not fabricate user approval and pass it along.
 
 ## 3. Layout and save location
 
@@ -86,7 +88,7 @@ Preset values can be overridden with `categories` · `path` (renaming folders, e
 | `archives` | Things finished or on hold. Finished (`done`) notes gather in `archives/<name>/` (§5 Completion handling) | `done` |
 
 **Order for deciding the category** (earlier wins): ① the `category` the caller passed → ② `defaults.category` → ③ whichever of `projects` · `areas` already has a folder with the same `name` → ④ if none of the above, **ask.** If a folder or hub with the same `name` already exists on the side other than the decided category (`projects` ↔ `areas`), **ask before writing** (so the same name does not split across two places). An `archives/<name>/` folder appears as soon as a single note is finished, so it is not grounds for this decision.
-When asking, suggest using the criterion "끝이 있는 일이면 `projects`, 계속 유지하는 일이면 `areas`" (`projects` if the work has an end, `areas` if it is ongoing maintenance). Do not write a new record directly into `resources` · `archives` — only when the user has stated so explicitly (moves by completion handling are §5). Do not silently fill anything in by guessing.
+When asking, suggest using the criterion "`projects` if the work has an end, `areas` if it is ongoing maintenance". Do not write a new record directly into `resources` · `archives` — only when the user has stated so explicitly (moves by completion handling are §5). Do not silently fill anything in by guessing.
 
 **`path` variables:** `{date}` (YYYY-MM-DD) `{year}` `{month}` `{day}` `{key}` `{title}` `{category}` (the folder name corresponding to the input category key) `{name}` `{project}` `{area}` (both aliases of `{name}`) `{domain}` (the first domain) `{meta.<key>}` (input `meta`).
 
@@ -235,7 +237,7 @@ A domain hub uses `## 설명` instead of `## 개요`, and the same `## 기록`. 
 **Top link line of an individual note.** One line right under the title (`# <title>`): `[[<name>]] · [[<domain>]]` (backend notation). Link **only hubs that exist**; if none exist, omit the line entirely. If there are multiple domains, join them with `·`.
 
 **Rules**
-- If a hub **does not exist, do not create it automatically.** Ask the user "허브 노트가 없습니다, 만들까요?" (No hub note exists — create one?) and create it only with the template above after confirmation. If declined, do not write that link; keep only the frontmatter value. Hubs also follow §5's sensitive-information check (temporary file first) and no-overwrite rule as is.
+- If a hub **does not exist, do not create it automatically.** Ask the user "No hub note exists — create one?" and create it only with the template above after confirmation. If declined, do not write that link; keep only the frontmatter value. Hubs also follow §5's sensitive-information check (temporary file first) and no-overwrite rule as is.
 - Do not create links without a target, except through the hub confirmation procedure. For `related` too, look up existing notes by `key` · name and link only when they exist.
 - **Do not revive an archived hub for new work.** A hub is used once per project (piece of work). When a new `active` note (different work) arrives for a project · domain whose hub is in `archives/<name>/`, do not take that hub out or change it to `active`. Write the new note fresh, and if a new hub is needed, suggest to the user creating a new one (confirmation procedure above; if the name collides, ask what to do). Only when the user has **explicitly stated it was marked complete by mistake** is it taken out via §5 Reverting.
 - When creating a new hub, fill `## 기록` by **scanning the actual folders** (all notes under `<category>/<name>/` and `archives/<name>/`; notes without `status` are `active`). Do not list only the new note. Even if a scanned note's `status` looks wrong, do not fix it; report it.
@@ -284,7 +286,7 @@ The `<name>` hub link only **when the hub exists** (same rule as the §4 top lin
   4. **Install**: confirm again that the target still does not exist, and place it with `mv -n`. **Confirm**: the temporary path is gone, the target is a regular file, and its hash equals the kept value (`mv -n` exits 0 even on collision, so do not trust it). When editing an existing file in place, confirm right before replacing that the original is the same as at step 2, then replace it with the temporary version via `mv` (a rename within the same folder).
   5. **On failure**, leave the original untouched, delete only the temporary file I created, report the reason, and stop. Calling again with the same `key` resumes from the beginning.
 - **Sensitive-information check.** First write the note to a temporary file in the system temporary folder, scan that file, and only after it passes, move or copy it to the destination (delete the temporary file when done). What to check — token · key patterns (`sk-`, `ghp_`, `AKIA`, `Bearer `, `password=`, long hex/base64), personal paths (`/Users/<name>`, `/home/<name>` → to `~` or a repo-relative path), credentials in URLs. If something is caught, remove it, check again, then move.
-- **Report.** When done, one line to the caller (or the user): `기록: <노트 경로>` (새로 씀 | 갱신) (`<note path>`; new | updated).
+- **Report.** When done, one line to the caller (or the user): **`Logged: <note path>`** (**`new`** | **`updated`**).
 
 ### Completion handling (PARA)
 
