@@ -113,6 +113,7 @@ test("refuses before any write: missing key, key twice, outside root, existing t
   writeFileSync(join(v.w, "1-Projects/soom/soom.md"), Buffer.concat([Buffer.from(hub(["- active · [a](2026-12-13-a.md) — one"])), Buffer.from([0xc0, 0xe1, 0x0a])]));
   refuses(v, "a", /not plain UTF-8/);
   v = base("markdown"); v.put("x.md", "```\nnever closed\n[a](1-Projects/soom/2026-12-13-a.md)\n"); refuses(v, "a", /unclosed code fence/);
+  v = base("markdown"); v.put("x.md", "```\nnever closed\n[r]: 1-Projects/soom/2026-12-13-a.md\n"); refuses(v, "a", /link form not rewritten/);
   v = base(); v.put("4-Archives/soom/soom.md", hub([])); refuses(v, "a", /hub soom is in 2 places/);
   v = base(); rmSync(join(v.root, ".obsidian"), { recursive: true }); refuses(v, "a", /no \.obsidian/);
   v = base(); v.put("4-Archives/soom/2026-12-13-z.md", note("z")); refuses(v, "z", /active note sits in archives/);
@@ -165,4 +166,19 @@ test("three keys of one hub at once: the lock keeps the hub consistent", async (
   const h = v.read("4-Archives/soom/soom.md");
   assert.match(h, /status: done/);
   assert.equal(h.match(/^- done · /gm).length, 3);
+});
+
+test("three keys racing to reclaim one dead lock still keep the hub consistent", async () => {
+  // 타이밍에 의존하는 경쟁이라 여러 번 돌린다(수정 전 코드는 대략 세 번에 한 번 어긋났다).
+  const dead = String(spawnSync(process.execPath, ["-e", ""]).pid);
+  for (let round = 0; round < 12; round++) {
+    const v = vault();
+    for (const k of ["a", "b", "c"]) v.put(`1-Projects/soom/2026-12-13-${k}.md`, note(k));
+    v.put("1-Projects/soom/soom.md", hub(["a", "b", "c"].map((k) => `- active · [[2026-12-13-${k}]] — ${k}`)));
+    mkdirSync(join(v.root, ".worklog-complete.lock"));
+    writeFileSync(join(v.root, ".worklog-complete.lock", "pid"), dead);
+    await Promise.all(["a", "b", "c"].map((k) => v.runAsync(k)));
+    assert.ok(v.has("4-Archives/soom/soom.md"), `round ${round}: hub not archived`);
+    assert.equal(v.read("4-Archives/soom/soom.md").match(/^- done · /gm).length, 3, `round ${round}`);
+  }
 });

@@ -58,7 +58,9 @@ if (!safe(BASE) || !fs.existsSync(BASE)) stop("folder is missing, outside root o
 const LOCK = path.join(ROOT, ".worklog-complete.lock");
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
 // Stale: its owner is gone, or it never got a pid and is over 60s old (killed between mkdir and pid write).
-// ponytail: two runs reclaiming the same stale lock in the same instant can both get in; rare (needs a crash first).
+// No signal handlers: this script is all synchronous, so they would never run; a killed run's lock is
+// reclaimed through its pid instead.
+// ponytail: if a run dies while holding the `.reclaim` guard, later runs wait 10s and exit 1 (fallback to the skill) until it is removed.
 function stale() {
   try {
     const st = fs.lstatSync(LOCK);
@@ -72,12 +74,23 @@ function stale() {
 }
 for (let i = 0; ; i++) {
   try { fs.mkdirSync(LOCK); break; } catch (e) { if (e.code !== "EEXIST") throw e; }
-  if (stale()) { fs.rmSync(LOCK, { recursive: true, force: true }); continue; }
-  if (i === 100) stop(`lock held for 10s: ${LOCK}`);
+  // Reclaim under a guard and judge again inside it: otherwise a run that judged the old lock stale
+  // could delete the fresh lock another run has just taken.
+  if (stale()) {
+    try {
+      fs.mkdirSync(`${LOCK}.reclaim`);
+      try { if (stale()) fs.rmSync(LOCK, { recursive: true, force: true }); } finally { fs.rmSync(`${LOCK}.reclaim`, { recursive: true, force: true }); }
+      continue;
+    } catch (e) { if (e.code !== "EEXIST") throw e; }
+  }
+  if (i === 100) {
+    let pid = "?";
+    try { pid = fs.readFileSync(path.join(LOCK, "pid"), "utf8").trim() || "?"; } catch {}
+    stop(`lock held for 10s: ${LOCK} (pid ${pid} still running?${lexists(`${LOCK}.reclaim`) ? ` or a stale ${LOCK}.reclaim` : ""})`);
+  }
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
 }
 process.on("exit", () => fs.rmSync(LOCK, { recursive: true, force: true }));
-for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => stop(`interrupted by ${sig}`));
 fs.writeFileSync(path.join(LOCK, "pid"), String(process.pid));
 
 // ---- read the vault: regular .md files only (symlinks and dot folders are skipped)
@@ -242,7 +255,8 @@ function relink(t, from, to) {
   const inCode = (i) => code.find(([a, b]) => i >= a && i < b);
   // Link forms this script does not rewrite (footnotes `[^1]:` are not links): stop if one would need it.
   for (const m of t.matchAll(/^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*<?([^\s>]+)|href=["']([^"']+)|\]\(<([^>]+)>/gm)) {
-    const abs = !inCode(m.index) && resolve(from, m[1] || m[2] || m[3]);
+    const c = inCode(m.index); // after an unclosed fence it may still be a real link: check it too
+    const abs = (!c || c[2]) && resolve(from, m[1] || m[2] || m[3]);
     if (abs && (redirect.has(abs) || from !== to)) stop(`link form not rewritten by this script (${m[0].trim()}) in ${from}`);
   }
   const fix = (href) => {
