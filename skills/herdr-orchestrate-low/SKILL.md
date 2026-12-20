@@ -124,6 +124,7 @@ Briefs · reports · reviews · fix instructions are all exchanged as Claude int
 - **Who** — a new work · doc session, and a manager session (also one taking over in §8). Not review · verification · data sessions (a review restated and corrected by the sender is no longer independent), and not follow-ups to a session that already has the task (fixes · re-checks · PR instructions).
 - **The brief line** — "If the `readback` skill (`elp:readback` as a plugin) is in your skill list, run it first, send the restatement as your first reply, and wait for **`GO`**. If not, skip this and start."
 - **Checking it** — compare the restatement with the user's original words, not with your brief. If it matches, send **`GO`**. If not, send the correction. Ask the user (a manager asks main) only what the user alone can answer.
+- **Sending `GO`** — attach `notify_when_idle: true` again. The idle notice you subscribed to with the brief was used up by the restatement.
 
 ### Decide where the work happens
 
