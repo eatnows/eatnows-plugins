@@ -3,6 +3,6 @@
   "owner": { "name": "eatnows" },
   "description": "eatnows skills for Claude Code. One plugin, elp, holds every skill under skills/.",
   "plugins": [
-    { "name": "elp", "source": "./", "description": "Architecture map, Herdr orchestration (two cost tiers), worklog and readback skills" }
+    { "name": "elp", "source": "./", "description": "Architecture map, Herdr orchestration (two cost tiers), worklog, readback and web-lookup skills" }
   ]
 }
