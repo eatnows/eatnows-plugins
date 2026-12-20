@@ -11,21 +11,21 @@
 # Values given directly as agent args, like `-- --model <id> --effort <lv>`, take top precedence.
 # Only for claude, the session name (--name) is set to "<square> <role> <name>".
 set -euo pipefail
-test "${HERDR_ENV:-}" = 1 || { echo "Herdr pane 안이 아니다 (HERDR_ENV != 1)" >&2; exit 1; }
+test "${HERDR_ENV:-}" = 1 || { echo "not inside a Herdr pane (HERDR_ENV != 1)" >&2; exit 1; }
 
 kind=${ORCH_KIND:-claude} tier=${ORCH_TIER:-top} effort=${ORCH_EFFORT:-}
-[ "$tier" = top ] || [ "$tier" = std ] || { echo "ORCH_TIER 는 top | std: $tier" >&2; exit 1; }
+[ "$tier" = top ] || [ "$tier" = std ] || { echo "ORCH_TIER must be top | std: $tier" >&2; exit 1; }
 name=${1:?name} cwd=${2:?cwd}; shift 2
 dir=right from=
 [ $# -gt 0 ] && [ "$1" != -- ] && { dir=$1; shift; }
 [ $# -gt 0 ] && [ "$1" != -- ] && { from=$1; shift; }
 [ "${1:-}" = -- ] && shift
 
-[[ $name =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || { echo "이름 규칙 위반: [a-z][a-z0-9_-]{0,31}" >&2; exit 1; }
-[ -d "$cwd" ] || { echo "cwd 없음: $cwd" >&2; exit 1; }
+[[ $name =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || { echo "name rule violated: [a-z][a-z0-9_-]{0,31}" >&2; exit 1; }
+[ -d "$cwd" ] || { echo "cwd not found: $cwd" >&2; exit 1; }
 # The name must be unique across the whole Herdr session — if it collides, prompts go into someone else's agent.
 if herdr agent get "$name" >/dev/null 2>&1; then
-  echo "이름 사용 중: $name — 다른 이름을 고른다" >&2; exit 1
+  echo "name in use: $name — pick a different name" >&2; exit 1
 fi
 
 # >>> model — tier → agent args (--model / --effort). At this point "$@" holds only the agent args.
@@ -89,7 +89,7 @@ if [ -z "$model" ] && ! has_model "$@"; then
       [ -z "$fv" ] || [ -z "$tv" ] || [ "$(printf '%s\n%s\n' "$tv" "$fv" | sort -V | tail -1)" = "$fv" ] || found=
     fi
     if [ -n "$found" ] && [ "$found" != "$tier_model" ]; then
-      echo "model: $kind/$tier 표 $tier_model → 조회 $found${effort:+ (effort $effort)}" >&2; model=$found
+      echo "model: $kind/$tier table $tier_model → looked up $found${effort:+ (effort $effort)}" >&2; model=$found
     fi
   fi
 fi
@@ -101,37 +101,37 @@ case "$kind" in
     if [ -n "$model" ] && ! has_model "$@"; then set -- --model "$model" "$@"; fi
     if [ -n "$effort" ] && ! has_effort "$@"; then set -- -c "model_reasoning_effort=\"$effort\"" "$@"; fi ;;
   *)
-    if [ -n "${ORCH_MODEL:-}${ORCH_EFFORT:-}" ]; then echo "model: $kind 는 ORCH_MODEL · ORCH_EFFORT 를 적용하지 않는다 — -- <agent 인자> 로 넘긴다" >&2; fi ;;
+    if [ -n "${ORCH_MODEL:-}${ORCH_EFFORT:-}" ]; then echo "model: ORCH_MODEL · ORCH_EFFORT are not applied for $kind — pass them as -- <agent args>" >&2; fi ;;
 esac
 # <<< model
 
 if [ "$dir" = tab ]; then
   # The fourth argument is the tab name — give a short summary so the tab bar shows what the task is.
-  [ -n "$from" ] || { echo "탭 이름이 없다: spawn.sh <name> <cwd> tab \"<탭 이름>\"" >&2; exit 1; }
+  [ -n "$from" ] || { echo "no tab name: spawn.sh <name> <cwd> tab \"<tab name>\"" >&2; exit 1; }
   # Specify the workspace explicitly — if omitted, the tab is created in the workspace the user is currently looking at.
   # The workspace in the environment goes stale if the pane is moved — ask Herdr for the current location.
   ws=(); here=$(herdr pane get "${HERDR_PANE_ID:-}" 2>/dev/null | jq -r '.result.pane.workspace_id // empty' || true)
   [ -n "$here" ] && ws=(--workspace "$here")
   created=$(herdr tab create ${ws[@]+"${ws[@]}"} --cwd "$cwd" --label "$from" --no-focus)
   pane=$(jq -r .result.root_pane.pane_id <<<"$created")
-  [ -n "$pane" ] && [ "$pane" != null ] || { echo "tab create 실패" >&2; exit 1; }
+  [ -n "$pane" ] && [ "$pane" != null ] || { echo "tab create failed" >&2; exit 1; }
   echo "tab=$(jq -r .result.tab.tab_id <<<"$created")" >&2
 else
-  [ "$dir" = right ] || [ "$dir" = down ] || { echo "방향은 tab | right | down: $dir" >&2; exit 1; }
+  [ "$dir" = right ] || [ "$dir" = down ] || { echo "direction must be tab | right | down: $dir" >&2; exit 1; }
   target=(--current); [ -n "$from" ] && target=(--pane "$from")
   pane=$(herdr pane split "${target[@]}" --direction "$dir" --cwd "$cwd" --no-focus | jq -r .result.pane.pane_id)
-  [ -n "$pane" ] && [ "$pane" != null ] || { echo "pane split 실패" >&2; exit 1; }
+  [ -n "$pane" ] && [ "$pane" != null ] || { echo "pane split failed" >&2; exit 1; }
 fi
 
-# Role marker — the name suffix decides a colored square + one Korean word.
+# Role marker — the name suffix decides a colored square + one English word.
 case "$name" in
-  *-mgr|*-mgr-*) role="⬜ 매니저" ;;
-  *-work|*-work-*|*-work[0-9]*) role="🟨 코드" ;;
-  *-doc|*-doc-*|*-doc[0-9]*) role="🟨 문서" ;;
-  *-review|*-review-*|*-review[0-9]*) role="🟪 리뷰" ;;
-  *-verify|*-verify-*|*-verify[0-9]*) role="🟪 검증" ;;
-  *-data|*-data-*|*-search|*-search-*) role="🟧 검색" ;;
-  *) role="🟧 분석" ;;
+  *-mgr|*-mgr-*) role="⬜ manager" ;;
+  *-work|*-work-*|*-work[0-9]*) role="🟨 code" ;;
+  *-doc|*-doc-*|*-doc[0-9]*) role="🟨 doc" ;;
+  *-review|*-review-*|*-review[0-9]*) role="🟪 review" ;;
+  *-verify|*-verify-*|*-verify[0-9]*) role="🟪 verify" ;;
+  *-data|*-data-*|*-search|*-search-*) role="🟧 search" ;;
+  *) role="🟧 analysis" ;;
 esac
 # The Claude session name is "<square> <role> <Herdr name>" — this whole string is the SendMessage address (it appears exactly like this in ListAgents).
 # The Herdr agent name is the bare $name without the square (used for herdr agent get/read).
@@ -147,7 +147,7 @@ for _ in 1 2 3 4 5 6; do
     sleep 0.5
   done
 done
-[ "$got" = "$pane" ] || { echo "에이전트가 $pane 에 안 떴다 — herdr pane read $pane 로 확인하고, 빈 pane 이면 herdr pane close $pane" >&2; exit 1; }
+[ "$got" = "$pane" ] || { echo "agent did not start in $pane — check with herdr pane read $pane, and if the pane is empty, herdr pane close $pane" >&2; exit 1; }
 # Same marker on the pane label too — so the Herdr screen shows what this session does within that task.
 herdr pane rename "$pane" "$role $name" >/dev/null 2>&1 || true
 # Make the display name (display_agent) shown in the Herdr sidebar · agent list the same — without it everything shows up as just "claude".
