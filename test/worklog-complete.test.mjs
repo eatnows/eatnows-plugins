@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, symlinkSync, realpathSync, readdirSync, lstatSync, chmodSync, statSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, symlinkSync, realpathSync, readdirSync, lstatSync, chmodSync, statSync, utimesSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,13 +21,13 @@ function vault(backend = "obsidian", layout = {}) {
   const read = (p) => readFileSync(join(w, p), "utf8");
   const env = { PATH: process.env.PATH, HOME: d, WORKLOG_CONFIG: cfg };
   const run = (key) => spawnSync(process.execPath, [script, key], { encoding: "utf8", env });
-  const runAsync = (key) => new Promise((ok) => spawn(process.execPath, [script, key], { env }).on("close", ok));
+  const runAsync = (key, extra = {}) => new Promise((ok) => spawn(process.execPath, [script, key], { env: { ...env, ...extra } }).on("close", ok));
   // 볼트 전체(점 파일 · 링크 포함)의 스냅샷: 거부 · 반복 호출이 아무것도 바꾸지 않았는지 본다.
   const snap = () => Object.fromEntries(readdirSync(root, { recursive: true }).sort().map((p) => {
     const s = lstatSync(join(root, p));
     return [p, s.isFile() ? readFileSync(join(root, p), "base64") + (s.mode & 0o777) : s.isSymbolicLink() ? "link" : "dir"];
   }));
-  return { d, w, put, read, run, runAsync, snap, has: (p) => existsSync(join(w, p)) };
+  return { d, root, w, put, read, run, runAsync, snap, has: (p) => existsSync(join(w, p)) };
 }
 const note = (key, status = "active", extra = "") =>
   `---\ntitle: ${key}\nkey: ${key}\ndate: 2026-12-13\nstatus: ${status}\ncategory: projects\nname: soom\n---\n# ${key}\n${extra}\n## What · Why\nuser text\n`;
@@ -67,7 +67,7 @@ test("obsidian: last active note → note, hub and daily link all done, hub arch
 
 test("markdown: one of two done → hub stays active, line sorted, links repointed, code and mode kept", () => {
   const v = vault("markdown");
-  v.put("1-Projects/soom/2026-12-13-a.md", note("a", "active", "[soom](soom.md)\n```\n[code](soom.md)\n```\n`[x](soom.md)`"));
+  v.put("1-Projects/soom/2026-12-13-a.md", note("a", "active", "[soom](soom.md)\n```\n[code](soom.md)\n```\n`[x](soom.md)`\n- item\n\n      ```\n      [li](soom.md)\n      ```\n[^1]: soom.md"));
   chmodSync(join(v.w, "1-Projects/soom/2026-12-13-a.md"), 0o640);
   v.put("1-Projects/soom/2026-12-13-b.md", note("b"));
   v.put("1-Projects/soom/soom.md", hub(["- active · [a](2026-12-13-a.md) — one", "- active · [b](2026-12-13-b.md) — two"]));
@@ -78,6 +78,7 @@ test("markdown: one of two done → hub stays active, line sorted, links repoint
   const n = v.read("4-Archives/soom/2026-12-13-a.md");
   assert.match(n, /status: done\ncategory: archives[\s\S]*\[soom\]\(\.\.\/\.\.\/1-Projects\/soom\/soom\.md\)/);
   assert.match(n, /```\n\[code\]\(soom\.md\)\n```\n`\[x\]\(soom\.md\)`/); // code is not a link
+  assert.match(n, /      \[li\]\(soom\.md\)\n[\s\S]*\[\^1\]: soom\.md/);
   assert.equal(statSync(join(v.w, "4-Archives/soom/2026-12-13-a.md")).mode & 0o777, 0o640);
   const h = v.read("1-Projects/soom/soom.md");
   assert.match(h, /status: active/);
@@ -111,6 +112,35 @@ test("refuses before any write: missing key, key twice, outside root, existing t
   v = base("markdown");
   writeFileSync(join(v.w, "1-Projects/soom/soom.md"), Buffer.concat([Buffer.from(hub(["- active · [a](2026-12-13-a.md) — one"])), Buffer.from([0xc0, 0xe1, 0x0a])]));
   refuses(v, "a", /not plain UTF-8/);
+  v = base("markdown"); v.put("x.md", "```\nnever closed\n[a](1-Projects/soom/2026-12-13-a.md)\n"); refuses(v, "a", /unclosed code fence/);
+  v = base(); v.put("4-Archives/soom/soom.md", hub([])); refuses(v, "a", /hub soom is in 2 places/);
+  v = base(); rmSync(join(v.root, ".obsidian"), { recursive: true }); refuses(v, "a", /no \.obsidian/);
+  v = base(); v.put("4-Archives/soom/2026-12-13-z.md", note("z")); refuses(v, "z", /active note sits in archives/);
+  v = base(); v.put("Daily/2026/12/13/soom-a.md", daily("a", '"[[2026-12-13-b]]"') + "[[2026-12-13-b]]\n"); refuses(v, "a", /points elsewhere/);
+});
+
+test("a done hub with an active note left goes back to active", () => {
+  const v = vault();
+  v.put("1-Projects/soom/2026-12-13-a.md", note("a"));
+  v.put("1-Projects/soom/2026-12-13-b.md", note("b"));
+  v.put("1-Projects/soom/soom.md", hub(["- active · [[2026-12-13-a]] — one", "- active · [[2026-12-13-b]] — two"], "done"));
+  assert.equal(v.run("a").status, 0);
+  assert.match(v.read("1-Projects/soom/soom.md"), /^status: active$/m);
+});
+
+test("a stale lock (dead pid, or no or empty pid and old) is reclaimed and released", () => {
+  for (const pid of [String(spawnSync(process.execPath, ["-e", ""]).pid), null, ""]) {
+    const v = vault();
+    v.put("1-Projects/soom/2026-12-13-a.md", note("a"));
+    const lock = join(v.root, ".worklog-complete.lock");
+    mkdirSync(lock);
+    if (pid !== null) writeFileSync(join(lock, "pid"), pid);
+    if (!pid) utimesSync(lock, new Date(0), new Date(0));
+    const t = Date.now(), r = v.run("a");
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(Date.now() - t < 5000);
+    assert.ok(!existsSync(lock));
+  }
 });
 
 test("source folder not writable → exit 2 after install, then a rerun reports two places", () => {
@@ -130,7 +160,8 @@ test("three keys of one hub at once: the lock keeps the hub consistent", async (
   const v = vault();
   for (const k of ["a", "b", "c"]) v.put(`1-Projects/soom/2026-12-13-${k}.md`, note(k));
   v.put("1-Projects/soom/soom.md", hub(["a", "b", "c"].map((k) => `- active · [[2026-12-13-${k}]] — ${k}`)));
-  assert.deepEqual(await Promise.all(["a", "b", "c"].map(v.runAsync)), [0, 0, 0]);
+  // 호출마다 HOME 이 달라도 락은 볼트 기준이다
+  assert.deepEqual(await Promise.all(["a", "b", "c"].map((k) => v.runAsync(k, { HOME: join(v.d, k) }))), [0, 0, 0]);
   const h = v.read("4-Archives/soom/soom.md");
   assert.match(h, /status: done/);
   assert.equal(h.match(/^- done · /gm).length, 3);

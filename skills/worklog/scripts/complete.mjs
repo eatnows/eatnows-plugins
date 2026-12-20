@@ -53,15 +53,32 @@ function safe(p) {
 const BASE = path.resolve(ROOT, expand(cfg.folder || ""));
 if (!safe(BASE) || !fs.existsSync(BASE)) stop("folder is missing, outside root or behind a symlink");
 
-// ---- one completion at a time: two keys of one hub would otherwise each rewrite it from a stale read
-const LOCK = path.join(env.XDG_CACHE_HOME || path.join(env.HOME || "", ".cache"), "worklog", "complete.lock");
-fs.mkdirSync(path.dirname(LOCK), { recursive: true });
+// ---- one completion per vault at a time: two keys of one hub would otherwise each rewrite it from a
+// stale read. The lock is a dot folder in root (walk and Obsidian skip it) holding the owner's pid.
+const LOCK = path.join(ROOT, ".worklog-complete.lock");
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+// Stale: its owner is gone, or it never got a pid and is over 60s old (killed between mkdir and pid write).
+// ponytail: two runs reclaiming the same stale lock in the same instant can both get in; rare (needs a crash first).
+function stale() {
+  try {
+    const st = fs.lstatSync(LOCK);
+    if (!st.isDirectory()) stop(`lock is not a folder: ${LOCK}`);
+    const pid = Number(fs.readFileSync(path.join(LOCK, "pid"), "utf8"));
+    return pid > 0 ? !alive(pid) : Date.now() - st.mtimeMs > 60e3;
+  } catch (e) {
+    if (e.code !== "ENOENT" || e.path === LOCK) return false; // gone meanwhile: just retry
+    try { return Date.now() - fs.lstatSync(LOCK).mtimeMs > 60e3; } catch { return false; }
+  }
+}
 for (let i = 0; ; i++) {
   try { fs.mkdirSync(LOCK); break; } catch (e) { if (e.code !== "EEXIST") throw e; }
-  if (i === 100) stop(`lock held for 10s: ${LOCK} (remove it if no completion is running)`);
+  if (stale()) { fs.rmSync(LOCK, { recursive: true, force: true }); continue; }
+  if (i === 100) stop(`lock held for 10s: ${LOCK}`);
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
 }
 process.on("exit", () => fs.rmSync(LOCK, { recursive: true, force: true }));
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => stop(`interrupted by ${sig}`));
+fs.writeFileSync(path.join(LOCK, "pid"), String(process.pid));
 
 // ---- read the vault: regular .md files only (symlinks and dot folders are skipped)
 function walk(dir, out = []) {
@@ -204,26 +221,27 @@ for (const [from] of moves) {
   const f = files.find((x) => re.test(out.get(x) ?? text.get(x)));
   if (f) stop(`path-style wikilink to ${s} in ${f}`);
 }
-// Character ranges of fenced code blocks (an unclosed fence runs to the end) and inline code spans.
+// Character ranges of fenced code blocks (any indent, so fences in list items count) and inline code
+// spans. An unclosed fence runs to the end and is marked, since it may not be a fence at all.
 function codeRanges(t) {
   const r = [];
   let fence = null, start = 0, pos = 0;
   for (const line of t.split("\n")) {
-    const m = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    const m = /^\s*(`{3,}|~{3,})/.exec(line);
     if (fence) {
       if (m && m[1][0] === fence[0] && m[1].length >= fence.length) { r.push([start, pos + line.length]); fence = null; }
     } else if (m) { fence = m[1]; start = pos; }
     else for (const c of line.matchAll(/(`+).*?\1/g)) r.push([pos + c.index, pos + c.index + c[0].length]);
     pos += line.length + 1;
   }
-  if (fence) r.push([start, t.length]);
+  if (fence) r.push([start, t.length, "unclosed"]);
   return r;
 }
 function relink(t, from, to) {
   const code = codeRanges(t);
-  const inCode = (i) => code.some(([a, b]) => i >= a && i < b);
-  // Link forms this script does not rewrite: stop if one of them would need it.
-  for (const m of t.matchAll(/^ {0,3}\[[^\]]+\]:[ \t]*<?([^\s>]+)|href=["']([^"']+)|\]\(<([^>]+)>/gm)) {
+  const inCode = (i) => code.find(([a, b]) => i >= a && i < b);
+  // Link forms this script does not rewrite (footnotes `[^1]:` are not links): stop if one would need it.
+  for (const m of t.matchAll(/^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*<?([^\s>]+)|href=["']([^"']+)|\]\(<([^>]+)>/gm)) {
     const abs = !inCode(m.index) && resolve(from, m[1] || m[2] || m[3]);
     if (abs && (redirect.has(abs) || from !== to)) stop(`link form not rewritten by this script (${m[0].trim()}) in ${from}`);
   }
@@ -236,7 +254,11 @@ function relink(t, from, to) {
     const frag = href.includes("#") ? href.slice(href.indexOf("#")) : "";
     return path.relative(path.dirname(to), target).split(path.sep).join("/").replace(/ /g, "%20") + frag;
   };
-  let r = t.replace(/\]\(([^)\s]+)/g, (all, h, i) => (inCode(i) ? all : `](${fix(h)}`));
+  let r = t.replace(/\]\(([^)\s]+)/g, (all, h, i) => {
+    const c = inCode(i);
+    if (c?.[2] && fix(h) !== h) stop(`link to rewrite after an unclosed code fence in ${from}`);
+    return c ? all : `](${fix(h)}`;
+  });
   const m = FM.exec(r); // relative-path strings in frontmatter (markdown `related`, `source`)
   if (m) r = `---\n${m[1].replace(/(^|[\s[,"'])(\.\.?\/[^\s"'[\],]*\.md)(?=$|[\s\],"'])/gm, (_, p, h) => p + fix(h))}` + r.slice(4 + m[1].length);
   return r;
