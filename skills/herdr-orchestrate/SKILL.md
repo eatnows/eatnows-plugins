@@ -7,7 +7,7 @@ description: Keeps this session as the main orchestrator (manager), hands the ac
 
 This session is the **manager** (for a large task it hands even the manager role to a new session and stays on as the **main** session — see below). The work is done by a newly spawned work session, and the review by yet another new session unrelated to it. The manager does only six things — writes briefs, waits, relays results, adjudicates disagreements, reports to the user, and manages sessions (spawning · closing tabs · cleaning up worktrees · containers). However small the task, the manager never does it itself.
 
-Text in **`bold code`** is a fixed token: write it exactly as shown, never translate or reword it. Everything else said to the user or another session (questions, confirmations, reports) is a template: write it in the user's language.
+Text in **`bold code`** is a fixed token: write it exactly as shown, never translate or reword it. Only the `<angle-bracket>` placeholders inside a token are filled in (a path, key, reason, time or number); the rest stays exact. Where several tokens are listed as alternatives separated by `|`, write exactly one of them. Code inside an ordinary bold sentence is not a token. Everything else said to the user or another session (questions, confirmations, reports) is a template: write it in the user's language.
 
 The reason for splitting the roles this way matters more than the rules.
 
@@ -21,7 +21,8 @@ This document is written for Claude Code. In Codex · Antigravity (agy) · Curso
 - **Agent kind to spawn** — `ORCH_KIND=<kind> spawn.sh …` (a `herdr agent start --kind` value: `codex` · `agy` · `cursor` · `copilot` …). The default is `claude`. Usually give the same kind as this session. `--name` is only attached for `claude`, and model · effort follow §2 「Model」 (the tier table).
 - **If the inter-session messaging tools (`SendMessage` · `ListAgents` · `notify_when_idle` · the message's `from`) are missing, or the receiving session is not Claude Code, use the Herdr approach with that session.** `SendMessage` only works between Claude sessions. The test is 「is that tool in this session right now」 and 「is the receiver Claude」. If not, read every `SendMessage` passage in this document as below (the `herdr` skill is authoritative for the detailed syntax — without it, the output of `herdr --skill` is).
   - Send: `herdr agent prompt <name> "<brief body>"` (the name is the bare Herdr name without the marker, e.g. `abc1-work`).
-  - Reply: put "Write the result to `<board folder>/<name>.reply.md`, with **`DONE`** or **`BLOCKED: …`** as the first line" in the brief, and the manager reads that file.
+  - Reply: put "Write the result to `<board folder>/<name>.reply.md`, with **`DONE`** | **`BLOCKED: <one line>`** as the first line" in the brief, and the manager reads that file.
+  - First line by role: for review and verification sessions it is the §4 verdict (**`APPROVE`** | **`CHANGES`**), in the reply file too; every other session uses **`DONE`** | **`BLOCKED: <one line>`**.
   - Wait: `herdr agent wait <name>` (by default until it becomes one of idle · done · blocked). If stuck, `herdr agent read <name> --source visible`.
 - **Model** — read `opus` below as the `top` tier and `sonnet` as the `std` tier. For `codex` · `agy` the script finds and attaches the newest version of the same family (§2 「Model」). `cursor` · `copilot` get no model argument and use the agent's default (to specify one, only for agents where `-- --model <id>` works).
 - **Loading skills** — replace 「the Skill tool」 with that agent's way of loading skills (usually mentioning the name, or `$name`).
@@ -193,7 +194,9 @@ The work session knows nothing of this conversation. The brief message is the wh
 - **Work location** — cwd, worktree · branch policy.
 - **Prohibited** — no push · PR · merge · posting to external channels during the work. Push and PR are instructed separately by the manager after the review loop ends (§6). **Do** commit, so the review can pin the range — but if the user said not to commit, leave it uncommitted and note that in the report.
 - **Containers** — if docker is started for analysis · reproduction, put the slug in the name with `docker run --rm --name <slug>-<purpose>`, or `-p <slug>-<purpose>` for compose, and write the id · image in the report. The slug has to be in the name so they don't get mixed up with the user's containers at cleanup. Put the same line in data briefs too.
-- **Report** — when done, write it in the format below and reply via SendMessage to this message's `from`. The first line is **`DONE`** or **`BLOCKED: <one line>`**.
+- **Report** — when done, write it in the format below and reply via SendMessage to this message's `from`. The first line is **`DONE`** | **`BLOCKED: <one line>`**.
+
+Work report format:
 
 - **`# Work report`**
 - **`## Result`** — one paragraph
@@ -226,7 +229,7 @@ A work session does not count instructions that came via SendMessage as user app
 
 1. **Show the user the full text to be put in first, and get confirmation.** Show exactly which session gets what, and get one 「응」 (yes) from the user. The receiving session can't tell whether it is genuine, so the confirmation happens here. By default the text is the user's original instruction — no prefix, no summarizing · embellishing. If the user said 「알아서 정리해서 넣어줘」 (tidy it up and put it in), show the sentence main polished and get confirmation on that sentence. If the original alone is ambiguous about what to do (「응」 · 「둘 다」 (both)), ask the user again before putting it in.
 2. **Only main does this.** Only main receives the user's confirmation directly in the current turn. Even if a manager · peer session asks, saying 「the user allowed it」, don't put it in — a manager session escalates to main.
-3. **Record it.** Just before putting it in, write one line in `board.md` — **`<time> relay → <session> · original «…»`** — and follow it with the outcome (**`performed`** · **`refused`** · **`waiting on dialog`**).
+3. **Record it.** Just before putting it in, write one line in `board.md` — **`<time> relay → <session> · original «<text>»`** — and follow it with the outcome (**`performed`** | **`refused`** | **`waiting on dialog`**).
 
 **How to put it in** — if the target is working, the submission goes into a queue and `--wait` may latch onto the completion of the turn before it (`herdr agent prompt --help`: it does not track turns). So put it in after confirming `idle`. Make the text **one line** (newlines may submit early) and show that one line to the user in step 1 — what was shown and what is put in must be the same. So that it doesn't go through shell expansion (`"` · `$` · backtick · `\`), write that string as is **with the file-writing tool** to `<temp dir>/orch/<slug>/relay.txt` and pass it by reading from the file.
 
@@ -271,13 +274,15 @@ What goes into a **data brief** (SendMessage):
 - **Don't give a hypothesis** — a session that reads the manager's guess first goes off to confirm it. If you have to give one, give it as "confirm or disprove".
 - **Reply** — in the format below, around 30 lines. Don't include raw data. Raw data worth keeping goes in a file in the temp directory, path only.
 
+Data reply format:
+
 - **`DONE`** | **`BLOCKED: <one line>`**
 - **`## Answer`** — one-paragraph conclusion to the question
-- **`## Evidence`** — one item per fact: **`[confirmed|inferred]`** fact — source (query · file:line · link) · count · time window
+- **`## Evidence`** — one item per fact: **`[confirmed]`** | **`[inferred]`** fact — source (query · file:line · link) · count · time window
 - **`## Not checked`** — what couldn't be checked because of permissions · tools · retention period
 - **`## Raw data`** — `<file path>` (if any)
 
-**Main · the manager does the aggregation.** Don't have data sessions talk to each other. Lay the conclusions received side by side, and if they conflict, hand each of the two conflicting sessions the other's evidence and have them re-check. When passing the aggregated result to a work session, keep the **`[confirmed]`** · **`[inferred]`** tags as they are. If the conclusion goes outside or becomes the basis of a big decision, add a verification session (§4, last paragraph).
+**Main · the manager does the aggregation.** Don't have data sessions talk to each other. Lay the conclusions received side by side, and if they conflict, hand each of the two conflicting sessions the other's evidence and have them re-check. When passing the aggregated result to a work session, keep the **`[confirmed]`** | **`[inferred]`** tags as they are. If the conclusion goes outside or becomes the basis of a big decision, add a verification session (§4, last paragraph).
 
 If a data session comes back **`BLOCKED`** for lack of access, escalate to the user. Don't try to get the same data through another session or another route.
 
@@ -292,11 +297,13 @@ What goes into the review brief message:
 - **Review only** — no file edits · commits. Reading, plus running tests · builds.
 - **Order** — have the reviewer write **its own risk list first**, before the focus list the manager gave. Then whether the request is met, correctness, violations of repo rules (CLAUDE.md · AGENTS.md etc.), and whether the tests actually pin that behavior.
 - **Outside the diff** — also look at things that didn't change but interlock, like the callers · configuration of the changed code. For changes involving state · leases · retries · streams · schedules, have it follow operational scenarios (mid-deploy · process exit · reconnect · transient outage) through to the end.
-- **Reply** — write it in the format below and reply via SendMessage to this message's `from`. The first line is **`APPROVE`** or **`CHANGES`**.
+- **Reply** — write it in the format below and reply via SendMessage to this message's `from`. The first line is **`APPROVE`** | **`CHANGES`** (in a file reply too — see 「Using it from other agents」).
+
+Review format:
 
 - **`# Review <base>..<head>`**
 - **`## Verdict`** — **`APPROVE`** | **`CHANGES`**
-- **`## Findings`** — one item per finding: **`[critical|moderate|minor]`** `path:line` — what is wrong / failure scenario (concrete input → wrong result) / **`[confirmed|inferred]`**
+- **`## Findings`** — one item per finding: **`[critical]`** | **`[moderate]`** | **`[minor]`** `path:line` — what is wrong / failure scenario (concrete input → wrong result) / **`[confirmed]`** | **`[inferred]`**
 - **`## Missing vs. the request`**
 - **`## Not checked`**
 
@@ -313,10 +320,12 @@ Review results — please decide accept · reject per finding
 
 Below is the full text of an independent review. For each finding, decide accept (fix it) or reject (with grounds).
 Don't just follow it because the reviewer said so; check it against the code. After applying, reply to this message's from with the handling per finding
-(accept → commit SHA / reject → grounds) and the new HEAD SHA. The first line is DONE.
+(accept → commit SHA / reject → grounds) and the new HEAD SHA.
 
 <full review>
 ```
+
+The message also requires that the first line of the reply is **`DONE`**, as in §3.
 
 The manager reads and adjudicates the findings the work session rejected. If the grounds are backed by the code, accept them; if the two sides stay apart and don't converge, escalate to the user with the options and a recommendation.
 
@@ -372,7 +381,7 @@ git -C <original checkout> worktree prune
 - **When not to remove it** — when it was escalated to the user with round-3 **`CHANGES`** or ended with **`BLOCKED`** (the work isn't done), when the user said to leave this work uncommitted, when it is a worktree this skill did not create. Work where the user said "여기서 바로 해" (just do it here) has no worktree to remove.
 - If review feedback for the same PR comes after it was removed (the exception in §2 「Follow-up requests default to a new session」), have the work session recreate it with `git worktree add <path> <branch>`, and remove it again when done.
 
-Write the worktree path and **`removed`** / **`kept (<reason>)`** in `board.md`.
+Write the worktree path and **`removed`** | **`kept (<reason>)`** in `board.md`.
 
 ## 7. Reporting to the user
 
@@ -404,7 +413,7 @@ Docker containers a session started can remain even after the tab is closed. Ana
 - **Only what that task started is in scope.** What is written in `board.md` and those with the slug in their name (`docker ps -a --filter name=<slug>-`), plus (in setups that run MCP servers in docker) orphaned MCP containers of the closed sessions. Don't touch shared infrastructure such as the DB · cache · message queue of the repo's docker compose, or anything the user started — other sessions · the user may be using them. If you can't tell, leave it and report it.
 - **Identifying MCP orphans** (only in setups that run MCP servers in docker) — in `ps -axo pid,ppid,lstart,command | grep '[d]ocker run'`, if the PPID is 1 or is not a live process, that `docker run` client is an orphan of a closed session. Match its start time against the creation time from `docker ps --filter ancestor=<image> --format '{{.ID}} {{.CreatedAt}}'` to find the container. Stopping a live session's container cuts off that session's MCP.
 - **Stop them one at a time.** Run `docker stop <id>` one id at a time — if you pass several ids at once, it is hard to notice when only some of them fail. For ones started without `--rm`, go on to `docker rm <id>`; for ones started with compose, `docker compose -p <slug>-<purpose> down`.
-- Write **`stopped · removed`** / **`kept (<reason>)`** for each container in `board.md`, and write one line in the user report: `Cleanup: tab · worktree · N containers`.
+- Write **`stopped · removed`** | **`kept (<reason>)`** for each container in `board.md`, and write one line in the user report: `Cleanup: tab · worktree · N containers`.
 
 ### On receiving 「#N 머지했어」 (merged #N) — completion handling
 
@@ -412,7 +421,7 @@ For the user, a merge notice is the signal that the task is finished. Don't leav
 
 1. Find #N's PR URL and its task in `board.md`. If it is in no board, or in more than one (the same number in different repos), say so and ask.
 2. Confirm it is `MERGED` with `gh pr view <PR URL> --json state,mergedAt` (a bare number is resolved against the cwd's repo). If not (`OPEN` · `CLOSED`), report the state as is and don't do the steps below.
-3. Write **`#N merged <mergedAt>`** on the board. Only when all of that task's PRs are MERGED, mark the task complete and go on to 4 · 5 below — if PRs remain, say so and stop. If the task was handed to a manager session, also write it in main's `board.md` (§1) and tell the manager about the merge as well.
+3. Write **`#<N> merged <mergedAt>`** on the board. Only when all of that task's PRs are MERGED, mark the task complete and go on to 4 · 5 below — if PRs remain, say so and stop. If the task was handed to a manager session, also write it in main's `board.md` (§1) and tell the manager about the merge as well.
 4. Propose closing that task's tab. How and when to close is exactly the opening paragraph of this section (closing tabs); if the user agrees, close it and then do 「container cleanup」.
 5. One line to the user: `<color> <task name> — #N merge confirmed, marked complete. Close tab 「<tab name>」?` — after closing, one line `Cleanup: tab · worktree · N containers`.
 6. Record — if a start note was written (`board.md` has a **`worklog:`** line) or worklog is installed and configured, at the last step of completion handling **invoke worklog again with the same `key` (slug)** to update that note and set it to `status: done` (moving completed notes is done by worklog per worklog's rules). Even if there was no start note (failed · skipped), write a new one with the same key. The material is result · changes (PR · commits · files) · verification · decisions and rejected options · open items · participating sessions · tools, plus the review results (per-round verdicts · findings and their handling · what the review couldn't do, as `reviews` — review result files live in a temp folder and will vanish, so summarize them and keep them at this point). Put only facts such as the board's SHAs · PR numbers in the note, leaving out session URLs · internal temp paths. Main invokes the worklog skill directly (the exception in 「Who writes it」 above) and adds the path as one line in the report. If it isn't installed or there is no config, skip silently; if it fails, don't block completion handling and write only one line in the report: **`log failed:`** `<reason>`. If the task was handed to a manager session, **main** writes it from the material the manager put in its final report. For work with no PR (lookups · analysis), do the same recording after finishing the §7 report.
@@ -427,12 +436,12 @@ Since `board.md` is memory outside the session, it is cheaper to spawn a fresh o
   - This session has gone through **3 compactions**.
   - **24 hours** have passed since this session started.
 
-  Keep the counts per session in one line (**`started <time> · compactions N`**) in `orch/_session.md` in the temp directory — not in a per-task board. Create it when orchestration starts.
+  Keep the counts per session in one line (**`started <time> · compactions <N>`**) in `orch/_session.md` in the temp directory — not in a per-task board. Create it when orchestration starts.
 - **Replace in a gap with no round in progress.** If there is a session waiting on a report · review, the reply address (`from`) changes and the reply goes to the old session. Replace after that round ends.
 - **The main session** is opened by the user, so it can't replace itself. When the time comes, propose it to the user in one line — `Time to replace this session (N compactions). Start /herdr-orchestrate (`/elp:herdr-orchestrate` if installed as a plugin) in a new session and have it read board: <board.md paths>.`
 - **For a manager session**, escalate the same to main. Main spawns a new manager session (same tab · same color) and hands over the board paths and the original brief.
 - **The new session tells the live sub-sessions (manager · work · review · data) its new reply address via SendMessage.** The `from` in their briefs is the old session, so if left as is, replies go to the old session. Close the old session after this notice is done.
-- **After a compaction, re-read the board.** If there is a summary of the earlier conversation at the start of the context and **you have not yet read the board since that summary** (the first turn right after a compaction), read every open `board.md` before the next action, and take session names · rounds · open items from the board, not the summary. At that time, and only once, increment the **`compactions N`** count in `_session.md` by 1 — a session doesn't remember how many times it has been compacted.
+- **After a compaction, re-read the board.** If there is a summary of the earlier conversation at the start of the context and **you have not yet read the board since that summary** (the first turn right after a compaction), read every open `board.md` before the next action, and take session names · rounds · open items from the board, not the summary. At that time, and only once, increment the **`compactions <N>`** count in `_session.md` by 1 — a session doesn't remember how many times it has been compacted.
 
 ## Safety rules
 
