@@ -106,6 +106,15 @@ npx github:eatnows/eatnows-plugins add worklog
 
 첫 실행 때 설정 파일이 없으면 skill 이 저장할 앱 · 폴더 · **분류 방식**(PARA · 날짜 폴더 · 평평하게 · 직접 정의)을 물어 `~/.config/worklog/config.json` 을 만든다(`XDG_CONFIG_HOME` 존중, `WORKLOG_CONFIG` 로 경로 지정). 설정은 `backend` · `root` 둘만 필수다. 설정이 없으면 기록을 건너뛴다. 노트는 임시 파일에 먼저 써서 민감정보(키 · 토큰 · 개인 경로)를 점검한 뒤 목적지로 옮기고, 선택 입력 `reviews` 로 코드 리뷰 결과(라운드별 판정 · 지적과 처리 · 못 다룬 것)도 남길 수 있다. 분류 기준은 `layout`(프리셋 + 경로 틀)으로 사용자가 정하고, 노트는 도메인 · 이름 · 관련 노트로 서로 연결돼 그래프로 볼 수 있다. PARA 면 노트와 프로젝트 · 영역 허브에 상태(`active` · `done`)를 두고, 완료 처리한 노트는 묻지 않고 `4-Archives/<이름>/` 으로 옮긴다(프로젝트 허브도 노트가 모두 끝나면 함께 보관). 설정 `layout.dateIndex` 를 켜면 노트는 PARA 에 그대로 두고, 작업마다 짧은 링크 파일을 `<폴더>/2026/12/14/soom-작업이름.md` 로 날짜 폴더에 둬 프로젝트를 가로지르는 "그날 무슨 일을 했나" 보기를 만든다("날짜 인덱스 다시 채워줘" 로 기존 노트도 채움). 다른 앱은 `backends/<이름>.md` 를 추가해 붙인다(`backends/CONTRACT.md`).
 
+**qmd 검색(선택).** [qmd](https://github.com/tobi/qmd) 로 노트를 검색하려면 볼트를 컬렉션으로 한 번 등록한다(날짜 인덱스 폴더는 빼는 편이 결과가 깔끔하다).
+
+```bash
+qmd collection add <root> --name worklog --mask "{1-Projects,2-Areas,3-Resources,4-Archives}/**/*.md"
+qmd embed
+```
+
+그 뒤로는 skill 의 frontmatter hook(`scripts/qmd-refresh.sh`)이 알아서 갱신한다. worklog 를 부른 세션에서만 등록되고, Bash 명령이 끝날 때마다 `root` 아래 노트가 마지막 갱신 뒤 바뀌었는지만 본다. 바뀌었고 `root` 를 경로로 둔 qmd 컬렉션이 있으면 `qmd update` · `qmd embed` 를 백그라운드로 돌린다. 모델을 거치지 않아 토큰을 쓰지 않고, qmd · 설정 · 컬렉션 중 하나라도 없으면 아무것도 하지 않는다(오류 표시 없음).
+
 ## 구성
 
 - `skills/<이름>/SKILL.md` — skill 본문. 같은 폴더의 `scripts/` 등도 함께 복사된다.

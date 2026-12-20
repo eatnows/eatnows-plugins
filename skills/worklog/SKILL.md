@@ -1,6 +1,13 @@
 ---
 name: worklog
 description: 끝난 작업의 기록(무엇을 왜 했나 · 결과 · 변경(PR/커밋/파일) · 검증 · 결정과 기각한 안 · 미결 · 참여 도구 · 날짜)을 사용자가 설정한 문서 앱(obsidian · 일반 markdown 폴더, 그 밖의 앱은 backends/ 에 파일을 추가해 확장)에 노트로 남긴다. 저장 위치 · 파일명 · 언어 · 태그는 사용자별 설정 파일 하나(~/.config/worklog/config.json)로 정한다. 설정이 없으면 기록하지 않고 먼저 어디에 남길지 묻는다. PARA 레이아웃이면 노트의 상태(active · done)를 두고 끝난 노트를 Archives 로 옮긴다. 사용자가 "작업 기록 남겨줘", "worklog", "회고 노트 써줘" 라고 하거나 다른 skill 이 작업 완료 단계에서 호출할 때 사용한다.
+hooks:
+  PostToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: 'for f in "${CLAUDE_PLUGIN_ROOT}/scripts/qmd-refresh.sh" "${CLAUDE_PLUGIN_ROOT}/skills/worklog/scripts/qmd-refresh.sh"; do [ -f "$f" ] && exec sh "$f"; done; exit 0'
+          timeout: 10
 ---
 
 # worklog — 작업 기록
