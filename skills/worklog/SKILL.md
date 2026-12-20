@@ -1,6 +1,6 @@
 ---
 name: worklog
-description: Saves a record of finished work (what was done and why · result · changes (PR/commit/file) · verification · decisions and rejected options · open items · participating tools · date) as a note in the document app the user configured (obsidian · a plain markdown folder; other apps are supported by adding a file under backends/). Save location · file name · language · tags are set by a single per-user config file (~/.config/worklog/config.json). If there is no config, it writes nothing and first asks where to save. With a PARA layout, notes carry a status (active · done) and finished notes are moved to Archives. Use when the user says "작업 기록 남겨줘" (leave a work record), "worklog", "회고 노트 써줘" (write a retrospective note), or when another skill calls it at its work-completion step.
+description: Saves a record of finished work (what was done and why · result · changes (PR/commit/file) · verification · decisions and rejected options · open items · participating tools · date) as a note in the document app the user configured (obsidian · a plain markdown folder; other apps are supported by adding a file under backends/). Save location · file name · language · tags are set by a single per-user config file (~/.config/worklog/config.json). If there is no config, it writes nothing and first asks where to save. With a PARA layout, notes carry a status (active · done) and finished notes are moved to Archives. Use when the user says "leave a work record", "worklog", "write a retrospective note", or when another skill calls it at its work-completion step.
 hooks:
   PostToolUse:
     - matcher: "Bash"
@@ -147,7 +147,7 @@ The caller (a skill or the user) passes these.
 
 If a required item is empty, ask the user once, or fill it by summarizing from the current conversation. **Do not dump the whole conversation.** If an optional item is absent, omit that section. If `category` · `name` · `domain` are not passed, use `defaults`; if `path` still needs them, ask as in §3-2.
 
-Note template (language per `language`):
+Note template (language per `language`; headings shown with their en values from the table below):
 
 ```markdown
 ---
@@ -164,20 +164,20 @@ tags: [<tagPrefix>/done, <tagPrefix>/<domain>]
 ---
 # <title>
 [[<name>]] · [[<domain>]] ...
-## 무엇을 · 왜
-## 결과
-## 변경
-## 검증
-## 리뷰
-## 결정과 기각한 안
-## 미결 · 후속
-## 참여자 · 도구
-## 관련 노트 · 링크
+## What · Why
+## Result
+## Changes
+## Verification
+## Review
+## Decisions · Rejected
+## Open items · Follow-ups
+## Participants · Tools
+## Related notes · Links
 ```
 
 **Top link line** (`[[<name>]] · [[<domain>]]`) links only to hub notes that exist. If only some exist, link only those; if none exist, omit the line **entirely** (no links without a target).
 
-Section headings (per `language`):
+Section headings and fixed note lines (per `language`). Every heading and fixed line worklog writes into a note — and later matches or recomputes — is the value from this table in the column chosen by `language` (for a ko note, the ko value is what is written and matched). Elsewhere in this document they are shown by their en value (e.g. the hub's `## Records`, the `Status:` line).
 
 | ko | en |
 |---|---|
@@ -190,6 +190,11 @@ Section headings (per `language`):
 | 미결 · 후속 | Open items · Follow-ups |
 | 참여자 · 도구 | Participants · Tools |
 | 관련 노트 · 링크 | Related notes · Links |
+| 개요 (hub heading, project · area hub) | Overview |
+| 설명 (hub heading, domain hub) | Description |
+| 기록 (hub heading, the hub's record list) | Records |
+| 갱신 (`## 갱신 <date>`, an update appended to an existing note, §5) | Updated (`## Updated <date>`) |
+| 상태: (`상태: active\|done`, the per-section status line of a `daily` note, §5) | Status: (`Status: active\|done`) |
 
 Omit frontmatter fields and sections that have no value. Wikilink · property formatting follows `backends/<name>.md`.
 
@@ -219,20 +224,20 @@ If `layout.hubs.folder` is given, both go to `root/<hubs.folder>/<name>.md`. If 
 
 **An individual note's `status`** is `active` · `done`. **Existing notes · hubs without `status` are treated as `active`.** Domain hubs have no status — only `title` · `created` · `updated` · `tags`.
 
-**Hub body template** (language per `language`; below is ko)
+**Hub body template** (language per `language`; below is en — headings from the table above)
 
 ```markdown
 # <name>
 <one-line overview>
-## 개요
+## Overview
 <what project · area this is for, and the end condition (project) or maintenance criterion (area)>
-## 기록
+## Records
 - <status> · <note link> — <one line>
 ```
 
-`## 기록` is one line per note of this hub (`active` first, then `done`). Each time a note is written or its `status` changes, add · fix that one line (update `updated`). The hub `status` · record lines are **recomputed from the notes' actual statuses on every call** (`active` if a new `active` record arrives; `done` + archived if all are `done`) — even if a hub write fails, the next call corrects it. Write them so links still hold when notes · hubs are moved to `archives` (backend document). A domain hub's `## 기록` holds only links, without status.
+`## Records` is one line per note of this hub (`active` first, then `done`). Each time a note is written or its `status` changes, add · fix that one line (update `updated`). The hub `status` · record lines are **recomputed from the notes' actual statuses on every call** (`active` if a new `active` record arrives; `done` + archived if all are `done`) — even if a hub write fails, the next call corrects it. Write them so links still hold when notes · hubs are moved to `archives` (backend document). A domain hub's `## Records` holds only links, without status.
 
-A domain hub uses `## 설명` instead of `## 개요`, and the same `## 기록`. When first creating one, write only this minimal template and fill the overview with just one line (if unknown, from the summary the caller passed).
+A domain hub uses `## Description` instead of `## Overview`, and the same `## Records`. When first creating one, write only this minimal template and fill the overview with just one line (if unknown, from the summary the caller passed).
 
 **Top link line of an individual note.** One line right under the title (`# <title>`): `[[<name>]] · [[<domain>]]` (backend notation). Link **only hubs that exist**; if none exist, omit the line entirely. If there are multiple domains, join them with `·`.
 
@@ -240,7 +245,7 @@ A domain hub uses `## 설명` instead of `## 개요`, and the same `## 기록`. 
 - If a hub **does not exist, do not create it automatically.** Ask the user "No hub note exists — create one?" and create it only with the template above after confirmation. If declined, do not write that link; keep only the frontmatter value. Hubs also follow §5's sensitive-information check (temporary file first) and no-overwrite rule as is.
 - Do not create links without a target, except through the hub confirmation procedure. For `related` too, look up existing notes by `key` · name and link only when they exist.
 - **Do not revive an archived hub for new work.** A hub is used once per project (piece of work). When a new `active` note (different work) arrives for a project · domain whose hub is in `archives/<name>/`, do not take that hub out or change it to `active`. Write the new note fresh, and if a new hub is needed, suggest to the user creating a new one (confirmation procedure above; if the name collides, ask what to do). Only when the user has **explicitly stated it was marked complete by mistake** is it taken out via §5 Reverting.
-- When creating a new hub, fill `## 기록` by **scanning the actual folders** (all notes under `<category>/<name>/` and `archives/<name>/`; notes without `status` are `active`). Do not list only the new note. Even if a scanned note's `status` looks wrong, do not fix it; report it.
+- When creating a new hub, fill `## Records` by **scanning the actual folders** (all notes under `<category>/<name>/` and `archives/<name>/`; notes without `status` are `active`). Do not list only the new note. Even if a scanned note's `status` looks wrong, do not fix it; report it.
 - After creating a new hub, if existing notes of that `name` · `domain` lack the top link line, add it **only to notes the user points to** (insert just one line under the title; do not touch the body). Do not modify them in bulk.
 
 ### Date index (optional)
@@ -263,7 +268,7 @@ tags: [<tagPrefix>/daily-index]
 ---
 # <title>
 [[<name>]]
-<one-line summary: first line of the source's `무엇을 · 왜` (What · Why), or title if absent>
+<one-line summary: first line of the source's `What · Why` section, or title if absent>
 [[<source note>]]
 ```
 
@@ -273,12 +278,12 @@ The `<name>` hub link only **when the hub exists** (same rule as the §4 top lin
 
 **When to update (idempotent).** Every time a note is newly written or updated, and every time its `status` changes or it is moved to `archives` (§5 Completion handling), recompute **that note's link file** from the source and bring it in line. If a link file for the same note already exists, do not create a new one (find it by file name and confirm by `source`). What gets fixed is only the `title` · `status` · `date` · `name` properties, the summary line, and the `source` link; anything else the user wrote is left untouched. **The source is authoritative**, so if the link file's `status` differs from the source (the user edited it by hand, or an update failed), fix it to match the source and report it. If the source has disappeared, or its `date` changed so it no longer matches the link file's date folder, do not delete or move the file; report it. The links are name-based wikilinks, so they stay valid when the note goes to `archives` (the markdown backend uses relative paths, so the backend document's link check also fixes this file). Even if an update fails, do not roll back the note; report it, and the next call corrects it.
 
-**Initial fill · refill.** Notes that existed before it was turned on have no link files. When the user says "날짜 인덱스 다시 채워줘" (refill the date index), scan every note under `root/folder` whose frontmatter has `key` · `date` (including `archives`, excluding hubs · `kind: daily-index`), create missing link files, and bring existing ones in line by the rules above. Do not delete link files without a source (orphans); report them as a list. Unless it is this request, create link files only for newly written notes.
+**Initial fill · refill.** Notes that existed before it was turned on have no link files. When the user says "refill the date index", scan every note under `root/folder` whose frontmatter has `key` · `date` (including `archives`, excluding hubs · `kind: daily-index`), create missing link files, and bring existing ones in line by the rules above. Do not delete link files without a source (orphans); report them as a list. Unless it is this request, create link files only for newly written notes.
 
 ## 5. Safety · quality
 
 - **Idempotency.** Before writing, look for an existing note in `root/folder` by frontmatter `key:` or by the PR URL · number in `prs:` (e.g. `grep -rl --include='*.md' 'pull/12' <root/folder>`; quote the pattern to avoid zsh glob errors). If one exists, do not create a new file; update that note. **If the input `status` is omitted or equal to the existing one, preserve the found file's current location and `status`** (even if it is in `archives`, update it in place; do not recompute the path and write anew). For `active` → `done`, §5 Completion handling takes precedence. `kind: daily-index` files are not notes; skip them. If the found note is `done` but, in a **supported PARA path** (the §5 Completion handling applicability condition), is not in `archives`, continue with §5 Completion handling (if the same key is in two places, ask per §5 Completion handling's duplicate rule). For `daily`, look for the date file on the `archives` side too.
-- **No overwriting.** Update an existing note section by section, or append at the end as `## 갱신 <date>`. Do not touch parts the user wrote. If file names collide but the keys differ, write under a different name. Even if not at the same path, **if the same file name (name without `.md`) already exists elsewhere in the vault (`root`)** (name-based links become ambiguous), (`entry`) append `-<name>` to the end of the new file name to make it unique; if it still collides, do not write; report it. For `daily`, the date file name is how records are found, so do not add a suffix; if it collides, do not write; report it.
+- **No overwriting.** Update an existing note section by section, or append at the end as `## Updated <date>` (heading per the table). Do not touch parts the user wrote. If file names collide but the keys differ, write under a different name. Even if not at the same path, **if the same file name (name without `.md`) already exists elsewhere in the vault (`root`)** (name-based links become ambiguous), (`entry`) append `-<name>` to the end of the new file name to make it unique; if it still collides, do not write; report it. For `daily`, the date file name is how records are found, so do not add a suffix; if it collides, do not write; report it.
 - **Write rules (all writes of notes · hubs — new files, property edits to existing files, moves).** Do not edit files directly; proceed in the following order. Never overwrite an existing file that could be user data (including ones that look like temporary names).
   1. **Pre-write check** (before reading · copying): the target does not exist (`[ ! -e ] && [ ! -L ]` — including broken links). Both the target's nearest existing parent folder and the **source file being read** (if any) have a `realpath` inside `root`, and there are no symlinks in their parent paths. The source is `[ -f ] && [ ! -L ]` (a regular file, not a link — `[ -f ]` alone follows links). If any one of these fails, **write nothing**, report it, and stop (when editing an existing file in place, the target must exist, but must be a regular file with a `realpath` inside `root`).
   2. **Exclusive creation of a temporary file**: create it inside the target folder with `mktemp "<folder>/.<filename>.XXXXXX"` (do not use a predictable fixed name; do not follow existing paths · links; if it cannot be created, do not overwrite; stop). Write the **finished version** into it (for an existing file, the original content + the changed parts). Only this temporary file is deleted on failure.
@@ -294,21 +299,21 @@ Finished notes are kept separately in `archives`. A project hub is moved to `arc
 
 **Applicability.** Applies only to layouts whose `path` **starts with `{category}/{name}/`** (the PARA preset default, including ones that only rename folders). For any other `path` (`{category}` · `{name}` in a different position, or absent), do no note · hub moves and no folder-scanning hub `status` determination; change **only that note's `status`**.
 
-**When.** On a completion-handling call (`status: done`), or when the user says "이 작업 끝" (this task is done). Do it **without asking** and report the result.
+**When.** On a completion-handling call (`status: done`), or when the user says "this task is done". Do it **without asking** and report the result.
 
 **Archive path** = the note path with its first segment, the category folder, replaced by `categories.archives` (`projects/Billing/2026/a.md` → `4-Archives/Billing/2026/a.md`). Subfolders and the file name stay as they are.
 
-**Procedure.** Follow the **write rules** above: **install at the archive path** the source (a modified version with `status: done` · `category: archives`) (if `archives/<name>/` does not exist, create it and report). A new `done` note is likewise written directly to the archive path under the same rules. **After** confirming the install, confirm the source is the same as when it was read, and delete it (if deletion fails, report it). **If the install was confirmed directly in this call and the source is the same as when read, delete the source. If the same key was already in two places when the call started (e.g. a previous call was interrupted after installing and before deleting), automatically delete neither**: report the two files' locations and their difference (a `diff` summary) and ask the user which to keep (if the contents are identical, only suggest deleting the source, and delete after confirmation). Then update the **link check** (backend document; even if it fails, do not roll back the note; report the broken links), the **date index** (if `dateIndex` exists, §4: bring that note's link file `status` in line), and the **hub** (if it exists, recompute that line in `## 기록` and the `status` from the notes' actual statuses — read all notes under `<category>/<name>/` and `archives/<name>/`. Without `status`, `active`; for `daily`, `active` if any section is `active` or has no `상태` line).
+**Procedure.** Follow the **write rules** above: **install at the archive path** the source (a modified version with `status: done` · `category: archives`) (if `archives/<name>/` does not exist, create it and report). A new `done` note is likewise written directly to the archive path under the same rules. **After** confirming the install, confirm the source is the same as when it was read, and delete it (if deletion fails, report it). **If the install was confirmed directly in this call and the source is the same as when read, delete the source. If the same key was already in two places when the call started (e.g. a previous call was interrupted after installing and before deleting), automatically delete neither**: report the two files' locations and their difference (a `diff` summary) and ask the user which to keep (if the contents are identical, only suggest deleting the source, and delete after confirmation). Then update the **link check** (backend document; even if it fails, do not roll back the note; report the broken links), the **date index** (if `dateIndex` exists, §4: bring that note's link file `status` in line), and the **hub** (if it exists, recompute that line in `## Records` and the `status` from the notes' actual statuses — read all notes under `<category>/<name>/` and `archives/<name>/`. Without `status`, `active`; for `daily`, `active` if any section is `active` or has no status line).
 
 **Hub archiving.** If, in the computation above, all notes of a **project hub** (`category: projects`) are `done`, change the hub too to `status: done` · `category: archives` and move it to `archives/<name>/<name>.md` — the same **write rules** as for notes (delete the source after confirming the install; if the same file already exists, do not delete automatically; report it), and do a hub link check too (backend document). Area hubs are not moved. A hub already in `archives` is not revived for new work (except by Reverting).
 
 **Repeat calls.** Even if `done` arrives again for a `done` note already in `archives`, do not move it, but **do the link check and hub computation again** (also look for links pointing to the previous path = the old location obtained by reversing the archive path).
 
-**Reverting (marked complete by mistake).** Do it only when the caller **explicitly states that the user said it was marked complete by mistake** (including when the user requests it directly). Never do it automatically. **Different work** arriving for the same project · domain is not a revert — leave existing notes · hubs untouched and write a new note (and a new hub if needed). The targets are the note and its project hub: change the note (hub) to `status: active` · `category: <original category>` and move it to `<original category>/<name>/…` (`projects` · `areas`; if the original is unknown, ask). The method is the same as archiving, in reverse: the **write rules** (delete the source after confirming the install; if the same file already exists, do not delete automatically; report it), link check, and recomputing the hub `## 기록` · `status`. For `daily`, set that section's `상태` line to `active` and also revert the file to `active` and take it out.
+**Reverting (marked complete by mistake).** Do it only when the caller **explicitly states that the user said it was marked complete by mistake** (including when the user requests it directly). Never do it automatically. **Different work** arriving for the same project · domain is not a revert — leave existing notes · hubs untouched and write a new note (and a new hub if needed). The targets are the note and its project hub: change the note (hub) to `status: active` · `category: <original category>` and move it to `<original category>/<name>/…` (`projects` · `areas`; if the original is unknown, ask). The method is the same as archiving, in reverse: the **write rules** (delete the source after confirming the install; if the same file already exists, do not delete automatically; report it), link check, and recomputing the hub `## Records` · `status`. For `daily`, set that section's status line to `active` and also revert the file to `active` and take it out.
 
-**Edit scope (protecting user text).** In the note frontmatter, change only the two lines `status` · `category`. However, the **target part of links** broken by the move is changed to the new path, whether in frontmatter (`related`, etc.) or in the body (relative paths inside markdown `](…)`, wikilinks that use paths, relative-path strings). Do not touch body sentences · link text. The `daily` `상태` line is also an exception that gets changed.
+**Edit scope (protecting user text).** In the note frontmatter, change only the two lines `status` · `category`. However, the **target part of links** broken by the move is changed to the new path, whether in frontmatter (`related`, etc.) or in the body (relative paths inside markdown `](…)`, wikilinks that use paths, relative-path strings). Do not touch body sentences · link text. The `daily` status line is also an exception that gets changed.
 
-**`daily` layout (per section).** One file has sections for multiple keys, so `status` is also kept per section: the line right under `## [<key>] <title>` is `상태: active|done` (in en, `Status:`). **An existing section without a `상태` line is `active`**, and the line is added when that section is completed or touched. Completion handling creates **a single modified version** with that section's line changed to `done` and installs it under the write rules (if it fails, the source's section · file status both stay as they were). The file frontmatter `status` is **`done` only when all sections are `done`**, and the file is moved only then. If a new `active` section arrives for a date file already moved to `archives`, do not write it; report it (taking it out happens only on an explicit request under **Reverting** below).
+**`daily` layout (per section).** One file has sections for multiple keys, so `status` is also kept per section: the line right under `## [<key>] <title>` is the status line `Status: active|done` (per `language`, from the table). **An existing section without a status line is `active`**, and the line is added when that section is completed or touched. Completion handling creates **a single modified version** with that section's line changed to `done` and installs it under the write rules (if it fails, the source's section · file status both stay as they were). The file frontmatter `status` is **`done` only when all sections are `done`**, and the file is moved only then. If a new `active` section arrives for a date file already moved to `archives`, do not write it; report it (taking it out happens only on an explicit request under **Reverting** below).
 
 ## 6. Using it from another skill
 
