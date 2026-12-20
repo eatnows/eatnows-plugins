@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// worklog: SKILL.md §5 Completion handling in one call, for the common case only
+// worklog: references/completion.md in one call, for the common case only
 // (para layout, entry granularity, obsidian · markdown backend). Usage: node complete.mjs <key>
 // exit 0: prints `Logged: <note path> (updated)`.
 // exit 1: wrote nothing; one-line reason on stderr — do it with the skill instead.
