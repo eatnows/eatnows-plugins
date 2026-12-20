@@ -16,7 +16,7 @@ description: >-
 
 The deliverable is a single HTML page. The viewer reads it in three layers. ① the boxes and edges on the canvas (module boundaries), ② opening a box shows the logic classes inside it and their messages (who sends what to whom, and what it means), ③ picking a scenario on the left shows, for 「when the user does this」, where the traffic flows and how it is handled. The design document (decisions · questions) and the implementation-order document are kept as **separate documents** and linked from the map — once you start writing procedures into the map, both go stale.
 
-Text in **`bold code`** is a fixed token: write it exactly as shown, never translate or reword it. Everything else said to the user or another session (questions, confirmations, reports) is a template: write it in the user's language.
+Text in **`bold code`** is a fixed token: write it exactly as shown, never translate or reword it. Only the `<angle-bracket>` placeholders inside a token are filled in (a path, key, reason, time or number); the rest stays exact. Where several tokens are listed as alternatives separated by `|`, write exactly one of them. Code inside an ordinary bold sentence is not a token. Everything else said to the user or another session (questions, confirmations, reports) is a template: write it in the user's language.
 
 The template owns all of the renderer · styles · step navigation · panels · checks. The only work in this skill is **writing the six data files** and **reading the check results and fixing them**. The data contract is `reference/conventions.md`.
 
