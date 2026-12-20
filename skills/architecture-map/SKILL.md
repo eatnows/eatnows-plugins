@@ -16,6 +16,8 @@ description: >-
 
 The deliverable is a single HTML page. The viewer reads it in three layers. ① the boxes and edges on the canvas (module boundaries), ② opening a box shows the logic classes inside it and their messages (who sends what to whom, and what it means), ③ picking a scenario on the left shows, for 「when the user does this」, where the traffic flows and how it is handled. The design document (decisions · questions) and the implementation-order document are kept as **separate documents** and linked from the map — once you start writing procedures into the map, both go stale.
 
+Text in **`bold code`** is a fixed token: write it exactly as shown, never translate or reword it. Everything else said to the user or another session (questions, confirmations, reports) is a template: write it in the user's language.
+
 The template owns all of the renderer · styles · step navigation · panels · checks. The only work in this skill is **writing the six data files** and **reading the check results and fixing them**. The data contract is `reference/conventions.md`.
 
 ## 0. Before you start
@@ -80,7 +82,7 @@ python3 build.py data out/map.html && python3 check.py out/map.nofonts.html
 
   Always run the check after writing it back — if an automatic label overlaps a node, it is caught as `overlaps node`. 「되돌리기」 (reset) returns to the original published layout (deletes localStorage).
 - The JSON shape is `{ nodes: { id: [x, y, w, h] }, edges: { id: [path, lx, ly] } }` — the same fields as in map.js. It is also compatible with the `extract.py` round trip.
-- When talking to the user: say at least once, 「옮긴 배치는 본인 브라우저에만 남으니, 정본으로 올리려면 배치 복사 JSON 을 보내 달라」 ("the moved layout stays only in your browser, so to make it the source of truth, send me the 배치 복사 (copy layout) JSON").
+- When talking to the user: say at least once, 「The moved layout stays only in your browser, so to make it the source of truth, send me the 배치 복사 (copy layout) JSON.」
 
 ## 5. Content discipline
 
