@@ -4,7 +4,7 @@
 #        spawn.sh <name> <cwd> [right|down] [split-from-pane-id] [-- <agent args...>]   split an existing pane
 # Environment variables (all optional):
 #   ORCH_KIND   agent kind (claude|codex|agy|cursor|copilot …, a herdr agent start --kind value). Default claude.
-#   ORCH_TIER   top (default: Claude opus class) | std (Claude sonnet class)
+#   ORCH_TIER   std (default: Claude sonnet class) | top (Claude opus class) | light (Claude haiku class)
 #   ORCH_MODEL  specify the model directly. ORCH_MODEL_<KIND>_<TIER> can instead change just the per-tier default.
 #   ORCH_LATEST=0  turns off the latest-version lookup done when creating a session (default: on; on lookup failure, the table value below). claude is not looked up because it uses aliases.
 #   ORCH_EFFORT specify effort directly (default: not specified).
@@ -13,8 +13,8 @@
 set -euo pipefail
 test "${HERDR_ENV:-}" = 1 || { echo "not inside a Herdr pane (HERDR_ENV != 1)" >&2; exit 1; }
 
-kind=${ORCH_KIND:-claude} tier=${ORCH_TIER:-top} effort=${ORCH_EFFORT:-}
-[ "$tier" = top ] || [ "$tier" = std ] || { echo "ORCH_TIER must be top | std: $tier" >&2; exit 1; }
+kind=${ORCH_KIND:-claude} tier=${ORCH_TIER:-std} effort=${ORCH_EFFORT:-}
+case $tier in top|std|light) ;; *) echo "ORCH_TIER must be std | top | light: $tier" >&2; exit 1 ;; esac
 name=${1:?name} cwd=${2:?cwd}; shift 2
 dir=right from=
 [ $# -gt 0 ] && [ "$1" != -- ] && { dir=$1; shift; }
@@ -33,6 +33,7 @@ case "$kind:$tier" in # per-tier model family candidates (earlier wins — if no
   claude:top) chain=opus;   tier_model=opus ;;               claude:std) chain=sonnet; tier_model=sonnet ;;
   codex:top)  chain="astra sol terra"; tier_model=gpt-6-astra ;;   codex:std)  chain="terra luna"; tier_model=gpt-6.1-terra ;;
   agy:top)    chain="carbon neon helium"; tier_model=gemini-4-carbon ;;   agy:std) chain="neon helium"; tier_model=gemini-4-neon ;;
+  claude:light) chain=haiku; tier_model=haiku ;;   codex:light) chain=luna; tier_model=gpt-6-luna ;;   agy:light) chain=helium; tier_model=gemini-4-helium ;;
   *) chain=; tier_model= ;;
 esac
 

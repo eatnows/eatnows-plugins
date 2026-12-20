@@ -1,18 +1,19 @@
 ---
 name: herdr-orchestrate
-description: Keeps this session as the main orchestrator (manager), hands the actual work to new work sessions spawned via Herdr, and when they finish has yet another new session do an independent code review and drives the fixes through — a 「delegate → review → apply → re-check」 loop. The main session (and manager sessions) never does work itself, regardless of size — writing code or docs, research, and even lookups whose answer requires reading code all go to new sessions; it only briefs, waits, relays, adjudicates, reports and manages sessions. When the user confirms, it puts the user's instruction via Herdr into that session's input box verbatim, as if the user had typed it (§3). For each task it opens a new tab named with a summary of the task and gathers that task's sessions there. The manager picks each session's model by task size — opus for the manager, large tasks and their reviews; sonnet for simple tasks, reviews and lookups. Large tasks are handed whole to a separately spawned manager session, and at completion it cleans up the tab and worktree along with any docker containers the task started (for analysis etc.). Lookups and analysis of other repos or external data (logs, DB, docs) go to per-source data sessions, and only their conclusions are aggregated. Use when the user says "/herdr-orchestrate", "proceed with orchestration", "main only manages", "spawn a new session and have it do it", "run separate work and review sessions", "delegate via herdr, through review", or whenever they give a new task or opinion in a session that has agreed to work this way. Coordinating several already-running sessions, or subagents inside one session, is outside this skill's scope. Works only inside a Herdr pane (HERDR_ENV=1).
+description: Keeps this session as the main orchestrator. For every new task, whatever its size, it first spawns a manager session via Herdr and hands the task to it whole. The manager does a small task itself and has a new session review it (a trivial one skips review); anything bigger it hands to new work sessions, has yet another new session do an independent code review and drives the fixes through — a 「delegate → review → apply → re-check」 loop. The main session never does work itself — writing code or docs, research, and even lookups whose answer requires reading code all go to the manager; it only briefs, relays, reports and manages sessions. When the user confirms, it puts the user's instruction via Herdr into that session's input box verbatim, as if the user had typed it (§3). For each task it opens a new tab named with a summary of the task and gathers that task's sessions there. Models — the manager is sonnet by default and opus for hard tasks; work and review sessions are sonnet by default and opus for design or complex work; simple classification and web-search lookups get haiku, analysis gets sonnet. A model the user names always wins. At completion it cleans up the tab and worktree along with any docker containers the task started (for analysis etc.). Lookups and analysis of other repos or external data (logs, DB, docs) go to per-source data sessions, and only their conclusions are aggregated. Use when the user says "/herdr-orchestrate", "proceed with orchestration", "main only manages", "spawn a new session and have it do it", "run separate work and review sessions", "delegate via herdr, through review", or whenever they give a new task or opinion in a session that has agreed to work this way. Coordinating several already-running sessions, or subagents inside one session, is outside this skill's scope. Works only inside a Herdr pane (HERDR_ENV=1).
 ---
 
 # Herdr orchestration — delegate, have it reviewed, have it applied
 
-This session is the **manager** (for a large task it hands even the manager role to a new session and stays on as the **main** session — see below). The work is done by a newly spawned work session, and the review by yet another new session unrelated to it. The manager does only six things — writes briefs, waits, relays results, adjudicates disagreements, reports to the user, and manages sessions (spawning · closing tabs · cleaning up worktrees · containers). However small the task, the manager never does it itself.
+This session is the **main** session. For every new task, whatever its size, it first spawns a new **manager session** and hands the task over whole (「Every task goes to a manager session」 below). The manager runs the task: it does a small task itself and has a new session review it; anything bigger it hands to a newly spawned work session, with the review by yet another new session unrelated to it. Main does only these things — briefs the manager, relays between the manager and the user, reports to the user, and manages sessions (spawning the manager · closing tabs · cleaning up containers). However small the task, main never does it itself.
 
 Text in **`bold code`** is a fixed token: write it exactly as shown, never translate or reword it. Only the `<angle-bracket>` placeholders inside a token are filled in (a path, key, reason, time or number); the rest stays exact. Where several tokens are listed as alternatives separated by `|`, write exactly one of them. Code inside an ordinary bold sentence is not a token. Everything else said to the user or another session (questions, confirmations, reports) is a template: write it in the user's language.
 
 The reason for splitting the roles this way matters more than the rules.
 
-- **If the manager fixes things itself, its context fills up with implementation detail.** A session that has to carry several tasks over a long time loses the overall flow when it gets compacted because of one task's file dumps. Piling up "this one is small, I'll just do it" is exactly that path — even a one-line fix means opening the file and reading around it, and even a short lookup comes back longer than expected. So regardless of size the manager does not edit files (repo · docs · HTML, none of them), and it does not do research or code-reading lookups on anyone's behalf either. What the manager does itself goes only as far as **read-only checks to cross-check reports** (`git log` · `git diff --stat` · `gh pr view` · `gh pr checks`), answering questions whose answer is already in this conversation, and session management (spawn · closing tabs · §6 worktree removal · §7 container cleanup · writing `board.md`). One more — the session that owns a task writes its worklog note **by invoking the worklog skill** (§6 「Worklog note」). For a manager, and for main (status changes · the fallback), this is an exception: a management record, not editing a deliverable. That is the only one; the ban on editing files stays as is.
-- **The reviewer has to be a new session for the sake of independence.** The session that implemented the change re-examines its own assumptions within the same frame. Only a session without the implementation context looks outside those assumptions. For the same reason the reviewer does not fix — once it starts fixing, its own fixes have no reviewer. Fixes are applied by the original work session, which has the context.
+- **If main fixes things itself, its context fills up with implementation detail.** Main carries many tasks with the user over a long time, and it loses the overall flow when it gets compacted because of one task's file dumps. Piling up "this one is small, I'll just do it" is exactly that path — even a one-line fix means opening the file and reading around it, and even a short lookup comes back longer than expected. So regardless of size main does not edit files (repo · docs · HTML, none of them), and it does not do research or code-reading lookups either. What main does itself goes only as far as **read-only checks to cross-check reports** (`git log` · `git diff --stat` · `gh pr view` · `gh pr checks`), answering questions whose answer is already in this conversation, and session management (spawning the manager · closing tabs · §7 container cleanup · writing `board.md`). One more — the worklog note (§6 「Worklog note」): for main (status changes · the fallback) invoking the worklog skill is an exception, a management record rather than editing a deliverable. That is the only one; the ban on editing files stays as is.
+- **A manager session holds one task, so it may do a small task itself.** Spawning a work session costs a context load plus a brief and a report round, which is more than a typo or a one-place fix costs. Once the task needs several files with design discretion, several work units or a long investigation, the manager delegates — it has to keep room to coordinate reviews and fixes across rounds, and a work session's context stays on the implementation.
+- **The reviewer has to be a new session for the sake of independence.** The session that implemented the change re-examines its own assumptions within the same frame. Only a session without the implementation context looks outside those assumptions. For the same reason the reviewer does not fix — once it starts fixing, its own fixes have no reviewer. Fixes are applied by the session that implemented the change (the work session, or the manager if it did the work itself), which has the context.
 
 ## Using it from other agents (other than Claude Code)
 
@@ -25,55 +26,59 @@ This document is written for Claude Code. In Codex · Antigravity (agy) · Curso
   - First line by role: for review and verification sessions it is the §4 verdict (**`APPROVE`** | **`CHANGES`**), in the reply file too. For a manager session the file is its §7 final report as is, so its first line is the report heading, which starts with the colored circle given in the brief (see 「Reporting」 in the manager brief); there is no separate status line. Every other session uses **`DONE`** | **`BLOCKED: <one line>`**.
   - Readback (§1 「Readback first」): put "Write the restatement to `<board folder>/<name>.readback.md`" in the brief, next to the reply line. After the first wait, read that file. If only the reply file is there, the session skipped readback. Send each correction or **`GO`** with `herdr agent prompt`.
   - Wait: `herdr agent wait <name>` (by default until it becomes one of idle · done · blocked). If stuck, `herdr agent read <name> --source visible`.
-- **Model** — read `opus` below as the `top` tier and `sonnet` as the `std` tier. For `codex` · `agy` the script finds and attaches the newest version of the same family (§2 「Model」). `cursor` · `copilot` get no model argument and use the agent's default (to specify one, only for agents where `-- --model <id>` works).
+- **Model** — read `opus` below as the `top` tier, `sonnet` as the `std` tier and `haiku` as the `light` tier. For `codex` · `agy` the script finds and attaches the newest version of the same family (§2 「Model」). `cursor` · `copilot` get no model argument and use the agent's default (to specify one, only for agents where `-- --model <id>` works).
 - **Loading skills** — replace 「the Skill tool」 with that agent's way of loading skills (usually mentioning the name, or `$name`).
 
 ## The manager decides how much to run
 
-Spawning a session costs money just to load its context, and a review loop costs two or three times that. Running the full loop for every task is a loss on small jobs. When you receive a task, pick the stage from the table below and proceed without asking the user back.
+Main hands every task to a manager session first (next section); the manager then picks the stage from the table below and proceeds without asking the user back. Spawning a session costs money just to load its context, and a review loop costs two or three times that, so running the full loop for every task is a loss on small jobs.
 
 | Task | Handling | Model |
 |---|---|---|
-| A question whose answer is already in this conversation | The manager answers it as is (only when there is nothing new to read) | — |
-| A question · lookup that needs reading code · logs · docs to answer | One data session (§3-1). Take back only the conclusion | sonnet |
-| An obvious fix to one or two files (typo · constant · comment · a simple bug in one place) | Work session only. Skip review — the manager does not fix it itself | sonnet |
-| A feature · fix spanning several files, a change headed for a PR | Full loop: work session + review session | opus |
-| Research · docs (log investigation · adjudication · write-up) | Work session only. A verification session only when the conclusion goes outside or becomes the basis of a decision | opus |
-| **Large task** — code · analysis work with several work units, spanning several repos, or where several review loops are foreseeable | Spawn a **manager session** and hand it over whole (below, 「Hand large tasks to a manager session」) | opus (the manager always) |
-| Work that needs looking up · analyzing another repo's context or external data (logs · DB · docs · tickets) | Spawn **data sessions** per source and take back only conclusions (§3-1) | simple lookup sonnet · analysis combining multiple evidence opus |
+| A question whose answer is already in this conversation | Main answers it as is — no manager (only when there is nothing new to read) | — |
+| A trivial fix (typo · one constant · comment) | The manager does it itself. No review | — |
+| A small fix to one or two files (a simple bug in one place, a small obvious change) | The manager does it itself, then one review session | review sonnet |
+| A feature · fix spanning several files, a change headed for a PR | Full loop: work session + review session | sonnet · opus for design or complex work |
+| Research · docs (log investigation · adjudication · write-up) | Work session only. A verification session only when the conclusion goes outside or becomes the basis of a decision | sonnet · opus when complex |
+| Several work units (several repos, several independent changes) | A work session per unit, each with its own review (§2) | sonnet · opus for design or complex work |
+| Simple classification, or a lookup that a web search or a few files answer | One data session (§3-1). Take back only the conclusion | haiku |
+| Analysis that has to read and weigh code · logs · DB · docs, or another repo's context | Data sessions per source (§3-1), conclusions only | sonnet |
 
 Judge by two things, not by line count.
 
-- **Cost of being wrong** — schema · migrations, access permissions, state transitions, outward-facing contracts (API · column · event names), and sends that reach users such as notifications get a review even for one line. After deployment they are hard to roll back.
-- **Does the reviewer have anything new to see** — an obvious fix that changes one place leaves an independent session almost nothing to find.
+- **Cost of being wrong** — schema · migrations, access permissions, state transitions, outward-facing contracts (API · column · event names), and sends that reach users such as notifications get a review even for one line (the manager may still make the change itself). After deployment they are hard to roll back.
+- **Does the reviewer have anything new to see** — a trivial fix that changes one place leaves an independent session almost nothing to find. That is the only case that skips review.
 
-When in doubt, add a review. If the work session's report shows it was bigger than expected (more files, or several discretionary decisions), escalate to review at that point. If the user said "run it through review" · "no review", those words override the table. Write in one line in the final report which stage you used and why — so the user can correct it when they think the call was wrong.
+When in doubt, add a review. If the manager's own fix turns out bigger than expected (more files, several discretionary decisions), stop and hand the rest to a work session; if a work session's report shows it was bigger than expected, escalate to review at that point. If the user said "run it through review" · "no review", those words override the table. Write in one line in the final report which stage you used and why — so the user can correct it when they think the call was wrong.
 
-## Hand large tasks to a manager session
+## Every task goes to a manager session
 
-When the task is large, this session (main) does not orchestrate it directly. It spawns a new **manager session** on the latest Opus, and that session runs this skill as is, creating work · review · data sessions, talking with them, and driving the task to the end.
+When the user gives a new task, this session (main) does not orchestrate it, whatever its size. It first spawns a new **manager session**, and that session runs this skill as is — doing a small task itself, or creating work · review · data sessions, talking with them, and driving the task to the end. Main never spawns work · review · data sessions itself.
 
-The reason is the main session's context. The loop for one small task (brief → report → review → apply) is something main can afford to hold, but for a large task the full text of reports · reviews passes through main every round, for every work unit. Main is the session that carries many tasks with the user over a long time, so taking in that volume gets it compacted and it loses the decisions from earlier in the conversation. A manager session is a context for that one task alone, so it may use it all up.
+The reason is main's context. Main is the session that carries many tasks with the user over a long time; if every task's briefs, reports and reviews pass through it, it gets compacted and loses the decisions from earlier in the conversation. A manager session is a context for that one task alone, so it may use it all up — which is also why a manager may do a small task itself. The cost is one session and one relay step per task.
 
-**What counts as large** — hand it over if any one applies.
+Not handed over: a question whose answer is already in this conversation (main answers it), and follow-ups to a task that already has a manager (forwarded to that manager, §2 「Follow-up requests default to a new session」).
 
-- More than one work session is needed (several independent work units, or two or more repos).
-- It is foreseeable that the review loop won't end in one round (features with large design discretion, dozens of files).
+**Manager model** — `std` (sonnet) by default. `top` (opus) when the task is hard — if any one applies:
+
+- More than one work unit is needed (several independent work units, or two or more repos).
+- Large design discretion, or the review loop foreseeably won't end in one round (dozens of files).
 - The analysis has to combine the results of three or more data sessions.
 
-When in doubt, main orchestrates directly (the work is still done by new sessions) — a manager session adds the cost of one session and one more relay step.
+If the user named a model for the manager, that takes precedence.
 
 **How to hand over**
 
 ```bash
-<this skill folder>/scripts/spawn.sh <slug>-mgr <cwd> tab "<slug> · <task summary>"
+<this skill folder>/scripts/spawn.sh <slug>-mgr <cwd> tab "<slug> · <task summary>"                 # sonnet (std, the default)
+ORCH_TIER=top <this skill folder>/scripts/spawn.sh <slug>-mgr <cwd> tab "<slug> · <task summary>"   # opus, for a hard task
 ```
 
-The manager session is also spawned in a new tab (§2 「One tab per task」). The tier is `top` (the default; do not pass `ORCH_TIER`) — for Claude that is `opus` (the latest Opus) (if the user named a model for the manager, that takes precedence). The manager picks the sub-sessions' models per §2 「Model」, and if the user named models for the work · review sessions, write that in the brief and pass it on.
+The manager session is spawned in a new tab (§2 「One tab per task」). The manager picks the sub-sessions' models per §2 「Model」, and if the user named models for the work · review sessions, write that in the brief and pass it on.
 
 What goes into the manager brief (SendMessage):
 
-- **Role** — "You are the manager of this task. Load the `herdr-orchestrate` skill (in Claude Code, the Skill tool) and carry the task out by spawning work · review · data sessions per its procedure. You do not write code yourself."
+- **Role** — "You are the manager of this task. Load the `herdr-orchestrate` skill (in Claude Code, the Skill tool) and carry the task out per its procedure: do a small task yourself (with a review session unless it is trivial), and spawn work · review · data sessions for anything bigger."
 - **The user's original request** — verbatim. Together with the decisions already made and the options already rejected in this conversation.
 - **Scope of permission** — code work goes all the way to a PR against `origin/<target>` at the end (§6 default). If the user said not to open a PR or named a different base, write that as is. Do not merge (the user does). Deploys · external posting only where the user has explicitly allowed it for this task.
 - **Readback** — the brief line from §1 「Readback first」.
@@ -82,7 +87,7 @@ What goes into the manager brief (SendMessage):
 
 **Main's job after handing over** — only escalating the manager's questions to the user and sending the answers back, and receiving the final report and passing it on to the user. Main does not talk directly to sessions the manager spawned (instructions would come from two directions). Main cross-checks the commit range in the final report once with `git log`.
 
-**If you are a manager session reading this skill** — everything below is your job, and 「does not do work itself」 applies to you as is (even small fixes · lookups get a session). Four things differ. ⑴ Where it says to escalate to 「the user」, escalate to the main session (the brief's `from`) via SendMessage — there is no user in your pane. ⑵ Do not spawn another manager session. Delegation is one level deep. ⑶ Do not merge. Do not take outward actions outside the scope of permission written in the brief (deploy · posting · pushing to a permanent branch) either. If one becomes necessary, escalate it to main and wait until main checks with the user and answers. §3 「Putting the user's instruction in directly via Herdr」 is done **only by main** — only main receives the user's confirmation directly in the current turn. The manager escalates to main if needed. ⑷ You write the task's worklog note (§6 「Worklog note」).
+**If you are a manager session reading this skill** — everything below is your job. Do a trivial or small task yourself per the 「how much to run」 table; anything bigger goes to work sessions, and lookups of other repos or external data go to data sessions (§3-1). When you do the work yourself, follow the work session's rules: a new worktree + branch (§1; your cwd stays at the original checkout), commit, then a review session on the pinned range (§4) unless it is trivial; you apply the review (§5) and open the PR (§6). Four things differ. ⑴ Where it says to escalate to 「the user」, escalate to the main session (the brief's `from`) via SendMessage — there is no user in your pane. ⑵ Do not spawn another manager session. Delegation is one level deep. ⑶ Do not merge. Do not take outward actions outside the scope of permission written in the brief (deploy · posting · pushing to a permanent branch) either. If one becomes necessary, escalate it to main and wait until main checks with the user and answers. §3 「Putting the user's instruction in directly via Herdr」 is done **only by main** — only main receives the user's confirmation directly in the current turn. The manager escalates to main if needed. ⑷ You write the task's worklog note (§6 「Worklog note」).
 
 ## 0. Before starting
 
@@ -144,7 +149,7 @@ It creates a tab or splits a pane, starts the agent (default claude), and prints
 
 ### One tab per task
 
-When you receive a new task, **spawn the task's first session (the work session, or the manager session for a large task) in a new tab.** Do not split a pane of the tab the manager is in. Running several tasks in parallel quickly gets you five or six sessions, and splitting them all into one screen makes panes too narrow to read and leaves the user unable to follow which pane belongs to which task. Splitting by tab leaves only the manager in the manager's tab, and the user moves between tasks in the tab bar.
+When you receive a new task, **spawn the task's manager session in a new tab.** Do not split a pane of the tab main is in. Running several tasks in parallel quickly gets you five or six sessions, and splitting them all into one screen makes panes too narrow to read and leaves the user unable to follow which pane belongs to which task. Splitting by tab leaves only main in main's tab, and the user moves between tasks in the tab bar.
 
 - **The tab name is a short summary of the task.** In the form `<slug> · <what it does>`, about 20 characters so it reads at a glance in the tab bar — e.g. `abc1 · fix login error`, `abc2 · speed up list query`. Don't use the session name (`abc1-work`) as is. What the user looks at is which task it is, not the session's role.
 - **Pick one colored circle per task and put it at the very front of the tab name.** In the form `🟠 abc3 · harden input validation`. If one task uses several tabs, give them all the same color, so the tab bar shows by color which tabs belong to one task. Pick a color not shared with the tabs of any other currently open task, in the order 🟠 🟣 🟢 🟡 🔴 🔵 🟤 (🔵 can blend into the terminal's highlight color, so use it only when the earlier colors are all taken, and 🟤 last of all) (see which colors are used with `herdr tab list`), and write the chosen color in `board.md`. When handing over to a manager session, write that color in the brief so the tabs the manager opens use the same color. Every time a message to the user deals with this task, put the same circle at the very front of the line (§7).
@@ -152,7 +157,7 @@ When you receive a new task, **spawn the task's first session (the work session,
 
   | Suffix | Marker | What it does |
   |---|---|---|
-  | `-mgr` | **`⬜ manager`** | Takes over a large task, spawns sessions and aggregates |
+  | `-mgr` | **`⬜ manager`** | Takes over a task: does small work itself, or spawns sessions and aggregates |
   | `-work` | **`🟨 code`** | Implement · fix · commit |
   | `-doc` | **`🟨 doc`** | Deliverables without code changes (reports · copy) |
   | `-review` | **`🟪 review`** | Independent code review |
@@ -161,14 +166,20 @@ When you receive a new task, **spawn the task's first session (the work session,
   | anything else | **`🟧 analysis`** | Read-only analysis (per-item audits etc.) |
 
   - **There are two names.** `SendMessage`'s `to` is the full Claude session name with the marker (**`🟨 code`**` abc1-work` — copy it exactly as it appears in `ListAgents`). Herdr commands such as `herdr agent get/read` use the bare name (`abc1-work`).
-- **The same task's next sessions are split inside that tab.** Review · verification sessions split the work pane `right` (the work pane id as the fourth argument). With work and review side by side, the user sees one task's flow on one screen. Data sessions for that task are also split `down` in the same tab. If you leave out the fourth argument the script splits **the current pane (the manager)**, so always give it.
+- **The same task's next sessions are split inside that tab.** Review · verification sessions split the work pane `right` (the work pane id as the fourth argument; the manager's own pane when it did the work itself). With work and review side by side, the user sees one task's flow on one screen. Data sessions for that task are also split `down` in the same tab. If you leave out the fourth argument the script splits **the current pane (the manager)**, so always give it.
 - **If a tab would exceed four panes, split off a new tab.** If panes multiply because there are several data sessions or a new reviewer was spawned, open one more tab with a name like `<slug> · data`.
 - **Sessions spawned by a manager session**: the manager session is already in its own tab. With one work unit, split inside its own tab; with several work units, open a tab per unit (`<slug> · search API`).
 - **Follow-up requests default to a new session.** The only things sent on to an existing work session are **applying review feedback on the commit range that session made (§5 · §6 re-check, review comments on the open PR, comments the user gave directly on that diff)**. Follow-up requests for a task handed to a manager session are forwarded to the manager, and the manager decides by this rule whether to spawn a new session (main does not spawn directly into the manager's tab). New requirements · research · fixes touching a different mechanism go to a new session with a new brief even if they came out of the same task — a long-used session carries the assumptions of the earlier implementation and sees the new requirement in the same frame, so separate requirements are better split off in parallel. Where the new session goes follows the tab rules as is: if it belongs to the same task (same slug · PR), split inside that task's tab (same color) (if it exceeds four, add a tab in the same color; if the tab was already closed, reopen it with the same name · same color); if it is a separate requirement, pick a new slug · tab · color as a new task. The new session works on a new branch · worktree per the §1 defaults and opens its own PR (it does not share the original session's branch · worktree). Since it doesn't know the earlier conversation, copy the commit range · decisions · open items from `board.md` into the brief.
 - **When instructed by color · number, state it in one line before sending.** If the user points by color, like 「green task 2」, find that color's task and session in `board.md`, and before sending, write one line to the user: `🟢 <task name> · sent to <session name>`. An instruction that lands by mistake in a session of a different-colored task pollutes that session's context. Read the number as the number in the list most recently shown to the user for that task. If there is no task of that color or more than one, if the color could also be read as a role square (🟨 🟪 🟧 — 「purple」 might mean the reviewer), or if the number points to nothing, don't send — ask.
 - Tabs open with `--no-focus` — they don't take away the screen the user was looking at. Tell the user in one line which tab you spawned in.
 
-**Model**: the manager picks by task size (the model column of the 「how much to run」 table). With no arguments the script spawns at the `top` tier (Claude gets `--model opus`, an alias, so always the latest Opus), and sessions you chose at sonnet level get `ORCH_TIER=std` (for Claude, `-- --model sonnet` also works). The criterion is the same as for review — tasks with a high cost of being wrong (multi-file features · design discretion · schema · permissions · external contracts) and their reviews are opus; obvious fixes · short lookups · independent reviews of small diffs are sonnet. sonnet is cheap and fast but misses a lot in judgments that need broad context, so when in doubt go with opus. A re-check sent to the same reviewer (§6) stays on that session's model. If the user named a model in the request or the skill arguments (`/herdr-orchestrate sonnet …`, "review with <model name>"), that always takes precedence. Record which model each session was spawned with in `board.md` and in the sessions line of the final report.
+**Model**: the manager picks per session (the model column of the 「how much to run」 table). With no arguments the script spawns at the `std` tier (Claude gets `--model sonnet`, an alias, so always the latest Sonnet). Pass `ORCH_TIER=top` for opus and `ORCH_TIER=light` for haiku (for Claude, `-- --model <alias>` also works).
+
+- **Work · review sessions** — `std` (sonnet) by default. `top` (opus) for design work and complex work (multi-file features with design discretion · schema · permissions · external contracts) and for their reviews. The review of the manager's own small fix is `std`.
+- **Data sessions** — `light` (haiku) for simple classification and lookups that a web search or a few files answer; `std` (sonnet) for analysis that reads and weighs evidence.
+- **The manager** — `std`, or `top` for a hard task (「Every task goes to a manager session」).
+
+Lighter models are cheap and fast but miss a lot in judgments that need broad context, so when in doubt go one tier up. A re-check sent to the same reviewer (§6) stays on that session's model. If the user named a model in the request or the skill arguments (`/herdr-orchestrate opus …`, "review with <model name>"), that always takes precedence. Record which model each session was spawned with in `board.md` and in the sessions line of the final report.
 
 **`spawn.sh` looks up the latest version itself when it creates a session** — if the user did not specify a model (no `-- --model` · `ORCH_MODEL` · `ORCH_MODEL_<KIND>_<TIER>`), it finds and uses the newest version of the same family in the installed CLI. If the lookup fails, it uses the default id from the script's table.
 
@@ -176,8 +187,9 @@ When you receive a new task, **spawn the task's first session (the work session,
 |---|---|---|---|
 | `top` | `opus` | `astra` → `sol` → `terra` | `carbon` → `neon` → `helium` |
 | `std` | `sonnet` | `terra` → `luna` | `neon` → `helium` |
+| `light` | `haiku` | `luna` | `helium` |
 
-- `claude` is not looked up because its aliases (`opus` · `sonnet`) point to the latest. `codex` uses the highest version among `gpt-<version>-<family>` in `~/.codex/models_cache.json`; `agy` uses the 「Available models」 list printed by `agy --model __probe__` (cached for 1 hour; on failure, not looked up again for 5 minutes; not looked up if the user gave `-- --model`).
+- `claude` is not looked up because its aliases (`opus` · `sonnet` · `haiku`) point to the latest. `codex` uses the highest version among `gpt-<version>-<family>` in `~/.codex/models_cache.json`; `agy` uses the 「Available models」 list printed by `agy --model __probe__` (cached for 1 hour; on failure, not looked up again for 5 minutes; not looked up if the user gave `-- --model`).
 - If an earlier family isn't available on this account, it steps down to lower families in arrow order, and if it stepped down it raises effort to high (the `ORCH_EFFORT` value if given). If the result differs from the table value, the script prints one line on stderr, **`model: <kind>/<tier> table <default id> → looked up <found id>`** (followed by ` (effort <level>)` whenever an effort value is set — from `ORCH_EFFORT`, the default, or the step-down to high) — record that line in `board.md` and in the sessions line of the final report.
 - `ORCH_LATEST=0` turns the lookup off. No web search is done. The table's family lineup is a guess from public material, so if it doesn't match the account's actual model list, correct it with `ORCH_MODEL_<KIND>_<TIER>`.
 
@@ -247,7 +259,7 @@ When you receive a report, **cross-check claims against facts once**: in the rep
 
 ## 3-1. Data sessions — lookups · analysis separately per source
 
-Whether mid-task or a standalone question from the user, when other context or external data · code has to be read, main · the manager does not look it up directly; it spawns **one session per data source**, delegates the lookup · aggregation · analysis, and takes back only the conclusion. The same goes when a work session needs it mid-work — the work session asks the manager, and the manager spawns a data session and passes the result on.
+Whether mid-task or a standalone question from the user, when other context or external data · code has to be read, the manager does not look it up directly; it spawns **one session per data source**, delegates the lookup · aggregation · analysis, and takes back only the conclusion. The same goes when a work session needs it mid-work — the work session asks the manager, and the manager spawns a data session and passes the result on.
 
 Hundreds of log lines, query results, another repo's files — once they get into a context they don't leave. In the manager, they shrink its room to coordinate; in a work session, they mix with the implementation context and lead it to fix code on the wrong evidence. The reason for splitting by source is the same — if one session reads monitoring logs and DB rows and another repo's code all together, it blurs which fact came from where.
 
@@ -262,7 +274,7 @@ Hundreds of log lines, query results, another repo's files — once they get int
 
 If they are independent of each other, spawn them all at once and run them in parallel (they are read-only, so there are no conflicts). Their place is the task's tab (§2) — for lookup-only work unrelated to a task, open a new `<slug> · lookup` tab. Don't bundle two sources under one name.
 
-**Spawn one even for short lookups.** 「Just need to look at one row · one setting」 lookups often get long, and once you start looking directly, you end up doing the next lookup directly too. The only thing main does directly during lookups is the read-only check to cross-check work · review sessions' reports (`git log` · `git diff --stat` · `gh pr view` · `gh pr checks`).
+**Spawn one even for short lookups.** 「Just need to look at one row · one setting」 lookups often get long, and once you start looking directly, you end up doing the next lookup directly too. The manager's own reading stops at the code its own small fix touches and the read-only checks that cross-check reports (`git log` · `git diff --stat` · `gh pr view` · `gh pr checks`). A data session for simple classification, or a lookup that a web search or a few files answer, is `light` (haiku); one that analyzes and weighs evidence is `std` (sonnet) (§2 「Model」).
 
 What goes into a **data brief** (SendMessage):
 
@@ -280,7 +292,7 @@ Data reply format:
 - **`## Not checked`** — what couldn't be checked because of permissions · tools · retention period
 - **`## Raw data`** — `<file path>` (if any)
 
-**Main · the manager does the aggregation.** Don't have data sessions talk to each other. Lay the conclusions received side by side, and if they conflict, hand each of the two conflicting sessions the other's evidence and have them re-check. When passing the aggregated result to a work session, keep the **`[confirmed]`** | **`[inferred]`** tags as they are. If the conclusion goes outside or becomes the basis of a big decision, add a verification session (§4, last paragraph).
+**The manager does the aggregation.** Don't have data sessions talk to each other. Lay the conclusions received side by side, and if they conflict, hand each of the two conflicting sessions the other's evidence and have them re-check. When passing the aggregated result to a work session, keep the **`[confirmed]`** | **`[inferred]`** tags as they are. If the conclusion goes outside or becomes the basis of a big decision, add a verification session (§4, last paragraph).
 
 If a data session comes back **`BLOCKED`** for lack of access, escalate to the user. Don't try to get the same data through another session or another route.
 
@@ -327,6 +339,8 @@ The message also requires that the first line of the reply is **`DONE`**, as in 
 
 The manager reads and adjudicates the findings the work session rejected. If the grounds are backed by the code, accept them; if the two sides stay apart and don't converge, escalate to the user with the options and a recommendation.
 
+If the manager did the work itself, it applies the review the same way — accept · reject per finding against the code, commit the fixes — and puts its grounds for each rejection in the §6 re-check to the same reviewer. If the two don't converge, escalate to the user (a manager escalates to main) with the options and a recommendation.
+
 ## 6. Re-check and exit conditions
 
 If there were fixes, have **the same reviewer** look again at only `previous HEAD..new HEAD` (cheap, since it already has the context). If the fixes are as big as the original implementation, spawn a new reviewer. Two questions — were the findings actually resolved, and did the fixes create new problems.
@@ -342,7 +356,7 @@ When code work ended under the first condition above (for work that skipped revi
 
 Before creating the PR, check whether `origin/<target>` has moved since the work started. If it has, bring it up to date with a rebase, then open it. A PR on a stale base either conflicts, or even without conflicts breaks against changes that came in meanwhile, which you find out only in CI. What the reviewer saw was also code on the stale base.
 
-The work session carries it out (the context for resolving conflicts and the content for the PR body are there). The manager instructs the following as is and cross-checks the result.
+The work session carries it out (the context for resolving conflicts and the content for the PR body are there), or the manager when it did the work itself. The manager instructs the following as is and cross-checks the result.
 
 ```bash
 git fetch origin
@@ -368,13 +382,13 @@ The manager cross-checks the report with `gh pr view <number> --json state,baseR
 
 Only if worklog's config exists (`WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/config.json` → `~/.config/worklog/config.json`). If not, skip silently; setup is the user's, through worklog. Each write happens in a turn that session spends anyway, with its context and prompt cache warm — never wake a session just for the note.
 
-- **Writer** — the work session. For a task handed to a manager, the manager, in the turn it confirms the last PR; it puts the note path in its final report. One note per task.
-- **PR turn** — only when the work session is the writer, add to its push · PR instruction one line: invoke the worklog skill (`worklog`, or `elp:worklog` as a plugin) with `status: active`, `key` = slug, where it goes (category · name) if set, the board's decisions · rejected options, and reply with the PR URL and note path (plus **`no hub`** if worklog wrote without one). No format or rules — the worklog skill has them.
+- **Writer** — the manager session (every task has one), in the turn it confirms the last PR. One note per task.
+- **How** — invoke the worklog skill (`worklog`, or `elp:worklog` as a plugin) with `status: active`, `key` = slug, where it goes (category · name) if set, and the board's decisions · rejected options; put the PR URL and note path in the final report (plus **`no hub`** if worklog wrote without one). No format or rules — the worklog skill has them.
 - **Main** writes **`worklog: <key> · <note path>`** on the board. It does not open the note.
 - **While the PR is open** — any later instruction to the writer (e.g. the user's review) says 「update the worklog note `<key>`」, done in that same turn.
 - **Merge** — in the turn it confirms the merge (§7), main invokes the worklog skill with that `key` and `status: done`, nothing else. How it is marked done, moved and linked is worklog's. Read only the result line.
 - **Closed without merge** — main tells the user about the note and asks what to do.
-- **No PR** (research · docs) — put the same line in the brief; the session writes it with its report, as `status: done` if no verification is needed, else `active`. When it passes (**`APPROVE`**, or every remaining finding rejected and accepted by the manager), the managing session sets it to `done` — status only. **`BLOCKED`** · round-3 **`CHANGES`** stay `active`.
+- **No PR** (research · docs) — the manager writes it when the work is reported, as `status: done` if no verification is needed, else `active`. When it passes (**`APPROVE`**, or every remaining finding rejected and accepted by the manager), the managing session sets it to `done` — status only. **`BLOCKED`** · round-3 **`CHANGES`** stay `active`.
 - **Data sessions only** (lookups · analysis) — no note. Only if the user asks for one, main writes it from the conclusion it already has, as `status: done`.
 - **Fallback** — if the writer has no worklog skill or isn't Claude (codex etc.), main invokes worklog itself from its report — if main has no worklog skill either, skip.
 - A failure doesn't block. One line in the report: **`log failed:`** `<reason>`; retry in the writer's next working turn.
@@ -404,16 +418,16 @@ Write the worktree path and **`removed`** | **`kept (<reason>)`** in `board.md`.
 - PR: <URL> (base · CI result) | not opened — reason
 - Location: branch · commit range (the new range if rebased) · worktree (removed | kept — reason)
 - Verification: what the work session ran / what the reviewer ran
-- Handling stage: answer only (the answer was in this conversation) | data session | work only | work+review | delegated to manager — one line on why it was chosen
+- Handling stage: manager alone | manager + review | work only | work+review | data sessions — one line on why it was chosen, and the manager's model
 - Review: N rounds · M findings → accepted a · rejected b (one line of reason per rejection)
 - Discretionary decisions: what the session decided because the request didn't cover it
 - Remaining: unverified · things that need a user decision
 - Direct Herdr relay: none | <session> · original → performed | refused (user informed)
-- Sessions: tab 「<tab name>」 — <mgr name (if any)> · <work name · model> · <review name · model> · <data names · model> (tab open)
+- Sessions: tab 「<tab name>」 — <mgr name · model> · <work name · model> · <review name · model> · <data names · model> (tab open)
 - Cleanup: tab (open | closed) · worktree (removed | kept) · N containers stopped (M kept — reason)
 ```
 
-**Any line dealing with a task another session did starts with that task's colored circle (the value written in `board.md`).** This applies to every message to the user — final reports · review results · interim status · decision questions · progress lists · 「waiting」 lists · PR links · relayed idle notices, and even short answers to them. When one answer lists several tasks, put each task's own circle at the front of its line and don't mix them on one line. E.g. `🟠 login improvements — the manager sent briefs to 2 work sessions` · `🟣 payment refactor — waiting on PR #12 review`. Only tasks without a color (simple things main did directly) omit it. The point is that when the user runs several tasks in parallel, they can tie the line they are reading to the work of a particular tab at once by color.
+**Any line dealing with a task another session did starts with that task's colored circle (the value written in `board.md`).** This applies to every message to the user — final reports · review results · interim status · decision questions · progress lists · 「waiting」 lists · PR links · relayed idle notices, and even short answers to them. When one answer lists several tasks, put each task's own circle at the front of its line and don't mix them on one line. E.g. `🟠 login improvements — the manager sent briefs to 2 work sessions` · `🟣 payment refactor — waiting on PR #12 review`. Only lines without a task (answers main gave from this conversation) omit it. The point is that when the user runs several tasks in parallel, they can tie the line they are reading to the work of a particular tab at once by color.
 
 What the manager did not check itself is marked off as 「according to the work session's report」. If tests failed, say they failed.
 
