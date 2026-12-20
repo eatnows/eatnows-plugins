@@ -132,7 +132,7 @@ case "$name" in
   *-review|*-review-*|*-review[0-9]*) role="👀 review" ;;
   *-verify|*-verify-*|*-verify[0-9]*) role="⚖️ verify" ;;
   *-data|*-data-*|*-search|*-search-*) role="🔍 search" ;;
-  *) role="🧩 other" ;;
+  *) role="🔬 analysis" ;;
 esac
 # The Claude session name is "<marker> <role> <Herdr name>" — this whole string is the SendMessage address (it appears exactly like this in ListAgents).
 # The Herdr agent name is the bare $name without the marker (used for herdr agent get/read).
