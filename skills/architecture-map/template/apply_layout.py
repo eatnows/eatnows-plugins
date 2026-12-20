@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""「배치 복사」 JSON 을 map.js 에 되적는다 — 사용자가 맵에서 끌어 옮기고 크기를 바꾼 결과를 정본(데이터)으로 만든다.
+"""Writes the 「Copy layout」 JSON back into map.js — makes what the user dragged and resized on the map the source of truth (data).
 
-사용: python3 apply_layout.py <data-dir>/map.js <layout.json> [--dry]
-  layout.json: 맵의 「배치 복사」 버튼이 클립보드에 넣는 그대로.
+Usage: python3 apply_layout.py <data-dir>/map.js <layout.json> [--dry]
+  layout.json: exactly what the map's 「Copy layout」 button puts on the clipboard.
     { "nodes": { "<id>": [x, y, w, h] }, "edges": { "<id>": ["<path d>", lx, ly] } }
-    (구 형식 [x, y] 도 받는다 — 크기는 그대로 둔다)
-  바뀐 값만 고친다. 상자 · 간선 객체는 `{ id:'…'` 로 시작하는 블록이어야 한다(템플릿 관례).
-  끝나면 반드시 build.py → check.py 를 다시 돌린다 — 라벨이 노드와 겹치면 거기서 잡힌다.
+    (the old [x, y] format is also accepted — size is left as is)
+  Changes only the values that differ. Box · edge objects must be blocks starting with `{ id:'…'` (template convention).
+  When done, you must run build.py → check.py again — a label overlapping a node is caught there.
 """
 import json, pathlib, re, sys
 
@@ -43,7 +43,7 @@ def set_num(seg, key, val):
 for nid, p in (L.get('nodes') or {}).items():
     b = block(js, nid)
     if not b:
-        print('없음(노드):', nid); continue
+        print('not found (node):', nid); continue
     s, e = b; seg = js[s:e]
     keys = ['x', 'y', 'w', 'h'][:len(p)]
     for k, v in zip(keys, p):
@@ -54,7 +54,7 @@ for nid, p in (L.get('nodes') or {}).items():
 for eid, p in (L.get('edges') or {}).items():
     b = block(js, eid)
     if not b:
-        print('없음(간선):', eid); continue
+        print('not found (edge):', eid); continue
     s, e = b; seg = js[s:e]
     path, lx, ly = p[0], p[1], p[2]
     m = re.search(r"path:\s*'([^']*)'", seg)
@@ -65,6 +65,6 @@ for eid, p in (L.get('edges') or {}).items():
         if c: changed.append(f'{eid}.{k}={fmt(v)}')
     js = js[:s] + seg + js[e:]
 
-print(('[dry] ' if dry else '') + f'바뀐 값 {len(changed)}개: ' + (', '.join(changed) if changed else '없음'))
+print(('[dry] ' if dry else '') + f'{len(changed)} value(s) changed: ' + (', '.join(changed) if changed else 'none'))
 if changed and not dry:
-    src.write_text(js, encoding='utf-8'); print('wrote', src, '— 이제 build.py → check.py')
+    src.write_text(js, encoding='utf-8'); print('wrote', src, '— now build.py → check.py')

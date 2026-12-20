@@ -6,9 +6,9 @@ description: >-
   One page holds the large boxes (modules · external systems) and edges, a per-box internal diagram of logic classes only
   (roles · meaning-first messages · ‹ › step navigation), schema tables for storage boxes, a scenario list (normal · disconnect/outage ·
   rejection/conflict · operation/lookup · follow-up) and per-step traffic (unrelated elements are dimmed, elements a packet departs from or arrives at light up).
-  It ships a template, build, headless check and extract scripts, so writing only the data files rebuilds it at the same quality. On the published map the user can drag boxes · group boxes · labels to move them and resize them from the corner (layout editing), and that 「배치 복사」 (copy layout) JSON is written back into the data with apply_layout.py.
-  Use when the user says "아키텍처 맵 만들어줘", "모듈 구조를 클릭해서 볼 수 있게", "시나리오별 트래픽 흐름 보여줘",
-  "어떤 클래스끼리 메시지를 주고받는지 그려줘", "지난번 그 맵처럼", "맵에 시나리오/테이블/상자 추가해줘", "맵에서 상자를 옮기거나 크기를 바꾸게 해줘", "옮긴 배치를 반영해줘", or
+  It ships a template, build, headless check and extract scripts, so writing only the data files rebuilds it at the same quality. On the published map the user can drag boxes · group boxes · labels to move them and resize them from the corner (layout editing), and that 「Copy layout」 JSON is written back into the data with apply_layout.py.
+  Use when the user says "make an architecture map", "make the module structure clickable", "show the traffic flow per scenario",
+  "draw which classes exchange messages", "like that map last time", "add a scenario/table/box to the map", "let me move or resize boxes on the map", "apply the layout I moved", or
   when a new domain · integration design ideation has finished and the structure is to be shown to other people.
 ---
 
@@ -27,7 +27,7 @@ The template owns all of the renderer · styles · step navigation · panels · 
 
 ## 1. Gather the material from the code
 
-The map must not draw guesses. Boxes (modules) · class names · paths · error codes · environment variables are written **only as confirmed in the repo**. New classes are named following that repo's conventions (package structure · naming rules and the like), and are marked in the drawer as 「신규/재사용/포트/후속」 (new/reused/port/follow-up).
+The map must not draw guesses. Boxes (modules) · class names · paths · error codes · environment variables are written **only as confirmed in the repo**. New classes are named following that repo's conventions (package structure · naming rules and the like), and are marked in the drawer as 「New/Reused/Port/Follow-up」 (via `kind`).
 
 What to gather:
 
@@ -45,7 +45,7 @@ What to gather:
 2. `map.js` — `LAYER` · `NODES` · `EDGES`. Canvas coordinates follow the rules in `reference/conventions.md`. Do not put turn numbers in edge labels (they clash with scenario numbers).
 3. `inner.js` — `INNER[id]` for each box. **Logic classes only** (exclude DTOs · entities · config). Message labels put the meaning first, with the method name after it in `<code>`. If there are two flows, split into two diagrams. Write `roles` for each box — why it exists, what it is responsible for, and what it does not do.
 4. `schema.js` — storage boxes only. Tables · columns · meaning · **the flow that writes it**, constraints · indexes, 「tables that deliberately do not exist」, cache key sets (key · type · TTL · writer/reader). Appended to the bottom of the default tab — if it is only in the memo tab, the user cannot find it.
-5. `scenarios.js` — group order is normal flow → disconnect/outage → rejection/conflict → operation/lookup → follow-up. Each scenario has `sum` · `steps` (at least one traffic per step) · `handle` (how it is handled) · `end` (outcome). A variant is not a new scenario but a final step 「변형 —」 ("variant —").
+5. `scenarios.js` — group order is **`Normal flow`** → **`Disconnect · outage`** → **`Rejection · conflict`** → **`Operation · lookup`** → **`Follow-up`**. Each scenario has `sum` · `steps` (at least one traffic per step) · `handle` (how it is handled) · `end` (outcome). A variant is not a new scenario but a final step starting with **`Variant —`**.
 6. `links.js` — link to the implementation-order document. Leave it empty if there is none.
 
 ## 3. Agree on the scenario list first
@@ -71,24 +71,24 @@ python3 check.py out/map.nofonts.html \
 
 It is built into the template. It is a round trip in which the user refines the layout directly on the published map and the result is brought back into the data.
 
-- 「✥ 배치 편집」 (layout editing) at the bottom is on by default. Nodes · group boxes (`box:true`, together with the nodes inside) · edge labels are dragged to move, and resized with the handle at the bottom-right corner. Movement is rounded to 10px units. Dragging empty space pans the view, and when it is turned off, even over a box it only pans.
+- 「✥ Edit layout」 at the bottom is on by default. Nodes · group boxes (`box:true`, together with the nodes inside) · edge labels are dragged to move, and resized with the handle at the bottom-right corner. Movement is rounded to 10px units. Dragging empty space pans the view, and when it is turned off, even over a box it only pans.
 - Edges are redrawn automatically — if only one end moves, of the two candidates (horizontal · vertical) the one that crosses fewer other nodes (`route`); if both ends move together (group box), the hand-drawn curve is translated as is. Labels are placed automatically, so if they overlap, just drag the label again.
-- **The moved result is kept only in that browser's localStorage.** It is not there for other people · other devices · the next publish. To make it the source of truth, the user copies the JSON with 「배치 복사」 (copy layout) and hands it over, and you write it back on this side:
+- **The moved result is kept only in that browser's localStorage.** It is not there for other people · other devices · the next publish. To make it the source of truth, the user copies the JSON with 「Copy layout」 and hands it over, and you write it back on this side:
 
 ```bash
 python3 apply_layout.py data/map.js layout.json      # changes only the values that differ · preview with --dry
 python3 build.py data out/map.html && python3 check.py out/map.nofonts.html
 ```
 
-  Always run the check after writing it back — if an automatic label overlaps a node, it is caught as `overlaps node`. 「되돌리기」 (reset) returns to the original published layout (deletes localStorage).
+  Always run the check after writing it back — if an automatic label overlaps a node, it is caught as `overlaps node`. 「Reset layout」 returns to the original published layout (deletes localStorage).
 - The JSON shape is `{ nodes: { id: [x, y, w, h] }, edges: { id: [path, lx, ly] } }` — the same fields as in map.js. It is also compatible with the `extract.py` round trip.
-- When talking to the user: say at least once, 「The moved layout stays only in your browser, so to make it the source of truth, send me the 배치 복사 (copy layout) JSON.」
+- When talking to the user: say at least once, 「The moved layout stays only in your browser, so to make it the source of truth, send me the Copy layout JSON.」
 
 ## 5. Content discipline
 
-- **Security**: do not put tokens · passwords · keys into documents · the map · examples. For internal PKs write only 「밖으로 안 나간다」 ("never leaves the system") and never the values. Upstream identifiers (request ids etc.) only as 「내부 컬럼」 ("internal column").
+- **Security**: do not put tokens · passwords · keys into documents · the map · examples. For internal PKs write only **`never leaves the system`** and never the values. Upstream identifiers (request ids etc.) only as **`internal column`**.
 - **Numbers**: the design document's D · Q numbers are used only inside the map. Never put them in repo code · comments · commits.
-- **No guessing**: classes · paths not confirmed in the code are written as 「제안」 ("proposed"). Error code numbers too: 「번호는 제안」 ("number is proposed").
+- **No guessing**: classes · paths not confirmed in the code are written as **`proposed`**. Error code numbers too: **`number is proposed`**.
 - **Meaning first**: message labels · scenario steps · roles write 「what it means」 first. Method names are appended after the label in `<code>`.
 - If outsiders may see it, tell the user so before publishing.
 
