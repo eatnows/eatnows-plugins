@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""page.html + <data-dir>/ → a single HTML page.
+"""page.html + <data-dir>/ → HTML 한 장.
 
-Usage: python3 build.py <data-dir> <out.html>
-  data-dir: title.txt · map.js (required) · scenarios.js (required) · inner.js · schema.js · links.js
-  Output: <out>.html (for publishing) · <out>.nofonts.html (for checking: font link removed · drawer transition removed) · <out>.script.js (for node --check)
+사용: python3 build.py <data-dir> <out.html>
+  data-dir: title.txt · map.js(필수) · scenarios.js(필수) · inner.js · schema.js · links.js
+  산출: <out>.html(게시용) · <out>.nofonts.html(검사용: 폰트 링크 제거 · 드로어 전환 제거) · <out>.script.js(node --check 용)
 """
 import pathlib, re, subprocess, sys
 
@@ -19,10 +19,10 @@ h = (T / 'page.html').read_text().replace('@@TITLE@@', (data / 'title.txt').read
 for key, name in FILES:
     p = data / name
     if not p.exists() and key not in DEFAULTS:
-        sys.exit(f'required data file is missing: {p}')
+        sys.exit(f'필수 데이터 파일이 없다: {p}')
     h = h.replace(f'/*@@{key}@@*/', (p.read_text() if p.exists() else DEFAULTS[key]).rstrip('\n'), 1)
 leftover = [m for m in re.findall(r'/\*@@\w+@@\*/|@@TITLE@@', h)]
-assert not leftover, f'unfilled markers: {leftover}'
+assert not leftover, f'채워지지 않은 마커: {leftover}'
 out.write_text(h)
 
 FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">'
