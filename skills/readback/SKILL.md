@@ -3,4 +3,4 @@ name: readback
 description: Restate in your own words what the requester wants before starting. Use for /readback, or when a brief asks you to restate first.
 ---
 
-Restate in your own words what you think the requester's goal is and what problem they are trying to solve, and name anything unclear. Do not start the work; wait for **`GO`** or a correction.
+Restate in your own words the requester's goal, the problem behind it, and anything unclear. Then wait for **`GO`** or a correction, asked as choices if the user asked and you can.
