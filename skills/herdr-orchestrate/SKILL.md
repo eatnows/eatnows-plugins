@@ -23,6 +23,7 @@ This document is written for Claude Code. In Codex · Antigravity (agy) · Curso
   - Send: `herdr agent prompt <name> "<brief body>"` (the name is the bare Herdr name without the marker, e.g. `abc1-work`).
   - Reply: put "Write the result to `<board folder>/<name>.reply.md`" in the brief, together with the first line that session's role requires (next bullet), and the manager reads that file.
   - First line by role: for review and verification sessions it is the §4 verdict (**`APPROVE`** | **`CHANGES`**), in the reply file too. For a manager session the file is its §7 final report as is, so its first line is the report heading, which starts with the colored circle given in the brief (see 「Reporting」 in the manager brief); there is no separate status line. Every other session uses **`DONE`** | **`BLOCKED: <one line>`**.
+  - Readback (§1 「Readback first」): the restatement goes to `<board folder>/<name>.readback.md`, not the reply file. Send **`GO`** or the correction with `herdr agent prompt`.
   - Wait: `herdr agent wait <name>` (by default until it becomes one of idle · done · blocked). If stuck, `herdr agent read <name> --source visible`.
 - **Model** — read `opus` below as the `top` tier and `sonnet` as the `std` tier. For `codex` · `agy` the script finds and attaches the newest version of the same family (§2 「Model」). `cursor` · `copilot` get no model argument and use the agent's default (to specify one, only for agents where `-- --model <id>` works).
 - **Loading skills** — replace 「the Skill tool」 with that agent's way of loading skills (usually mentioning the name, or `$name`).
@@ -75,6 +76,7 @@ What goes into the manager brief (SendMessage):
 - **Role** — "You are the manager of this task. Load the `herdr-orchestrate` skill (in Claude Code, the Skill tool) and carry the task out by spawning work · review · data sessions per its procedure. You do not write code yourself."
 - **The user's original request** — verbatim. Together with the decisions already made and the options already rejected in this conversation.
 - **Scope of permission** — code work goes all the way to a PR against `origin/<target>` at the end (§6 default). If the user said not to open a PR or named a different base, write that as is. Do not merge (the user does). Deploys · external posting only where the user has explicitly allowed it for this task.
+- **Readback** — the brief line from §1 「Readback first」.
 - **Reporting** — when done, reply via SendMessage to this message's `from` in the §7 format. No interim reports. Final reports, escalated questions and interim notices start with the colored circle given in the brief. Only things that need a user decision (design forks · permission dialogs · round-3 **`CHANGES`**) are escalated on the spot.
 
 **Main's job after handing over** — only escalating the manager's questions to the user and sending the answers back, and receiving the final report and passing it on to the user. Main does not talk directly to sessions the manager spawned (instructions would come from two directions). Main cross-checks the commit range in the final report once with `git log`.
@@ -116,6 +118,12 @@ Briefs · reports · reviews · fix instructions are all exchanged as Claude int
 - **Subscribe while waiting.** Attach `notify_when_idle: true` to messages that hand off work. If a reply message comes, that is the result; if only an idle notice comes without a reply, the report was skipped, so ask once more. Do not poll `ListAgents` repeatedly or send "done yet?" — a message that goes into a session in progress queues up as a new instruction.
 - **Sent ≠ read.** A session with a different permission mode holds messages pending its user's approval. If a hold · rejection comes back as `[Cross-session delivery notice]`, tell the user. Main does not quietly re-route it via `herdr agent prompt` — tell the user, and if the user says it's fine, put it in via §3 「Putting the user's instruction in directly via Herdr」. The same applies when the receiving session refuses the action saying 「approval relayed by a peer is not user approval」.
 - **Files only for what is awkward to put in a message.** Things with no reason to pass through the manager's context, like logs · diffs hundreds of lines long, stay in files and only the path is exchanged. Conclusions such as verdicts · findings · SHAs are written in the message body.
+
+### Readback first
+
+- **Who** — a new work · doc session, and a manager session (also one taking over in §8). Not review · verification · data sessions (a review restated and corrected by the sender is no longer independent), and not follow-ups to a session that already has the task (fixes · re-checks · PR instructions).
+- **The brief line** — "If the `readback` skill (`elp:readback` as a plugin) is in your skill list, run it first, send the restatement as your first reply, and wait for **`GO`**. If not, skip this and start."
+- **Checking it** — compare the restatement with the user's original words, not with your brief. If it matches, send **`GO`**. If not, send the correction. Ask the user (a manager asks main) only what the user alone can answer.
 
 ### Decide where the work happens
 
@@ -194,6 +202,7 @@ The work session knows nothing of this conversation. The brief message is the wh
 - **Work location** — cwd, worktree · branch policy.
 - **Prohibited** — no push · PR · merge · posting to external channels during the work. Push and PR are instructed separately by the manager after the review loop ends (§6). **Do** commit, so the review can pin the range — but if the user said not to commit, leave it uncommitted and note that in the report.
 - **Containers** — if docker is started for analysis · reproduction, put the slug in the name with `docker run --rm --name <slug>-<purpose>`, or `-p <slug>-<purpose>` for compose, and write the id · image in the report. The slug has to be in the name so they don't get mixed up with the user's containers at cleanup. Put the same line in data briefs too.
+- **Readback** — the brief line from §1 「Readback first」.
 - **Report** — when done, write it in the format below and reply via SendMessage to this message's `from`. The first line is **`DONE`** | **`BLOCKED: <one line>`**.
 
 Work report format:
