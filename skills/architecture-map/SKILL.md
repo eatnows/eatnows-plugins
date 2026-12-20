@@ -1,103 +1,104 @@
 ---
 name: architecture-map
 description: >-
-  설계 아이디에이션의 결과를 **상자 클릭 = 내부 클래스·메시지 흐름, 왼쪽 목록 = 유저 시나리오별 트래픽 재생**인
-  인터랙티브 HTML 페이지(아키텍처 맵)로 만든다. 큰 상자(모듈·외부 시스템)와 간선, 상자마다 로직 클래스만의
-  내부 다이어그램(역할 · 의미 우선 메시지 · ‹ › 단계 이동), 저장소 상자의 스키마 표, 시나리오 목록(정상 · 끊김·장애 ·
-  거절·충돌 · 조작·조회 · 후속)과 단계별 트래픽(관련 없는 요소는 흐리게, 패킷이 출발·도착하는 요소는 켜짐)을 한 페이지에
-  담는다. 템플릿·빌드·헤드리스 검사·추출 스크립트가 들어 있어 데이터 파일만 쓰면 같은 품질로 다시 만들어진다. 게시된 맵에서 사용자가 상자·묶음 상자·라벨을 끌어 옮기고 모서리로 크기를 바꿀 수 있고(배치 편집), 그 「배치 복사」 JSON 은 apply_layout.py 로 데이터에 되적는다.
-  사용자가 "아키텍처 맵 만들어줘", "모듈 구조를 클릭해서 볼 수 있게", "시나리오별 트래픽 흐름 보여줘",
-  "어떤 클래스끼리 메시지를 주고받는지 그려줘", "지난번 그 맵처럼", "맵에 시나리오/테이블/상자 추가해줘", "맵에서 상자를 옮기거나 크기를 바꾸게 해줘", "옮긴 배치를 반영해줘" 라고 하거나,
-  새 도메인·연동 설계 아이디에이션이 끝나 구조를 다른 사람에게 보여 줄 때 사용한다.
+  Turns the result of a design ideation into an interactive HTML page (an architecture map) where
+  **clicking a box = its internal classes and message flow, and the left-hand list = traffic replay per user scenario**.
+  One page holds the large boxes (modules · external systems) and edges, a per-box internal diagram of logic classes only
+  (roles · meaning-first messages · ‹ › step navigation), schema tables for storage boxes, a scenario list (normal · disconnect/outage ·
+  rejection/conflict · operation/lookup · follow-up) and per-step traffic (unrelated elements are dimmed, elements a packet departs from or arrives at light up).
+  It ships a template, build, headless check and extract scripts, so writing only the data files rebuilds it at the same quality. On the published map the user can drag boxes · group boxes · labels to move them and resize them from the corner (layout editing), and that 「배치 복사」 (copy layout) JSON is written back into the data with apply_layout.py.
+  Use when the user says "아키텍처 맵 만들어줘", "모듈 구조를 클릭해서 볼 수 있게", "시나리오별 트래픽 흐름 보여줘",
+  "어떤 클래스끼리 메시지를 주고받는지 그려줘", "지난번 그 맵처럼", "맵에 시나리오/테이블/상자 추가해줘", "맵에서 상자를 옮기거나 크기를 바꾸게 해줘", "옮긴 배치를 반영해줘", or
+  when a new domain · integration design ideation has finished and the structure is to be shown to other people.
 ---
 
-# Architecture Map — 클릭하면 열리고, 시나리오를 고르면 흐르는 설계도
+# Architecture Map — a design diagram that opens when clicked and flows when a scenario is picked
 
-산출물은 HTML 한 장이다. 보는 사람은 세 겹으로 읽는다. ① 캔버스의 상자와 간선(모듈 경계), ② 상자를 열면 그 안의 로직 클래스와 메시지(누가 누구에게 무엇을, 무슨 뜻으로), ③ 왼쪽 시나리오를 고르면 「사용자가 이렇게 했을 때」 트래픽이 어디로 흐르고 어떻게 처리되는지. 설계 문서(결정·질문)와 구현 순서 문서는 **별도 문서**로 두고 맵에서 링크한다 — 맵에 절차를 적기 시작하면 둘 다 낡는다.
+The deliverable is a single HTML page. The viewer reads it in three layers. ① the boxes and edges on the canvas (module boundaries), ② opening a box shows the logic classes inside it and their messages (who sends what to whom, and what it means), ③ picking a scenario on the left shows, for 「when the user does this」, where the traffic flows and how it is handled. The design document (decisions · questions) and the implementation-order document are kept as **separate documents** and linked from the map — once you start writing procedures into the map, both go stale.
 
-렌더러 · 스타일 · 단계 이동 · 패널 · 검사는 템플릿이 전부 가지고 있다. 이 스킬에서 하는 일은 **데이터 파일 여섯 개를 쓰는 것**과 **검사 결과를 읽고 고치는 것**뿐이다. 데이터 계약은 `reference/conventions.md`.
+The template owns all of the renderer · styles · step navigation · panels · checks. The only work in this skill is **writing the six data files** and **reading the check results and fixing them**. The data contract is `reference/conventions.md`.
 
-## 0. 시작 전에
+## 0. Before you start
 
-- 템플릿을 세션 임시 디렉터리로 복사한다. `cp -r <이 스킬 디렉토리>/template <scratch>/map && mkdir <scratch>/map/data`.
-- **이미 게시된 맵을 고치는 것이면 게시된 HTML 이 정본이다.** 게시된 HTML 을 내려받아 `python3 extract.py <그 HTML> data/` 로 데이터를 꺼낸다. 기억이나 요약으로 다시 쓰지 않는다 — 사용자가 손본 문구가 날아간다.
+- Copy the template into the session's scratch directory. `cp -r <this skill's directory>/template <scratch>/map && mkdir <scratch>/map/data`.
+- **If you are fixing an already-published map, the published HTML is the source of truth.** Download the published HTML and pull the data out with `python3 extract.py <that HTML> data/`. Do not rewrite it from memory or a summary — wording the user edited gets lost.
 
-## 1. 재료를 코드에서 모은다
+## 1. Gather the material from the code
 
-맵은 추측을 그리면 안 된다. 상자(모듈) · 클래스 이름 · 경로 · 에러 코드 · 환경변수는 **레포에서 확인한 것**만 쓴다. 신규 클래스는 그 레포의 관례(패키지 구조 · 이름 규칙 같은 것)를 따라 이름 짓고, 드로어에 「신규/재사용/포트/후속」으로 구분한다.
+The map must not draw guesses. Boxes (modules) · class names · paths · error codes · environment variables are written **only as confirmed in the repo**. New classes are named following that repo's conventions (package structure · naming rules and the like), and are marked in the drawer as 「신규/재사용/포트/후속」 (new/reused/port/follow-up).
 
-모아야 할 것:
+What to gather:
 
-| 재료 | 어디서 |
+| Material | Where from |
 |---|---|
-| 모듈·레이어와 의존 방향 | 레포 `CLAUDE.md` · 빌드 설정(`build.gradle` · `package.json` 등) |
-| 재사용할 기존 클래스(필터 · 인가 · 락 · 클라이언트 베이스) | `grep` 으로 실제 이름 확인 |
-| 외부 시스템의 엔드포인트·이벤트·식별자 | 상대 시스템 문서 — 비밀값은 절대 옮기지 않는다 |
-| 결정(D)·질문(Q) 번호 | 설계 문서가 소유. 맵은 `tag` 로 참조만 |
-| 사용자 시나리오 | 사용자와 먼저 **목록을 합의**한 뒤 트래픽을 쓴다(아래 3) |
+| Modules · layers and dependency direction | The repo's `CLAUDE.md` · build config (`build.gradle` · `package.json` etc.) |
+| Existing classes to reuse (filters · authorization · locks · client bases) | Confirm the real names with `grep` |
+| External systems' endpoints · events · identifiers | The other system's documentation — never copy secret values |
+| Decision (D) · question (Q) numbers | Owned by the design document. The map only references them via `tag` |
+| User scenarios | **Agree on the list** with the user first, then write the traffic (3 below) |
 
-## 2. 데이터 파일을 쓴다 — 순서대로
+## 2. Write the data files — in order
 
-1. `title.txt` — 이름 2~4어절. 「설명」이 아니라 「이름」.
-2. `map.js` — `LAYER` · `NODES` · `EDGES`. 캔버스 좌표는 `reference/conventions.md` 의 규칙을 따른다. 간선 라벨엔 턴 번호를 넣지 않는다(시나리오 번호와 충돌).
-3. `inner.js` — 상자마다 `INNER[id]`. **로직 클래스만**(DTO · 엔티티 · 설정 제외). 메시지 라벨은 의미가 먼저, 메서드명은 `<code>` 로 뒤에. 흐름이 둘이면 다이어그램을 두 장으로 나눈다. 상자마다 `roles` 를 쓴다 — 왜 있고, 무엇을 책임지고, 무엇은 하지 않는지.
-4. `schema.js` — 저장소 상자에만. 테이블·컬럼·의미·**쓰는 흐름**, 제약·인덱스, 「일부러 없는 테이블」, 캐시 키 셋(키 · 타입 · TTL · 쓰는 쪽/읽는 쪽). 기본 탭 하단에 붙는다 — 메모 탭에만 두면 사용자가 못 찾는다.
-5. `scenarios.js` — 묶음 순서는 정상 흐름 → 끊김·장애 → 거절·충돌 → 조작·조회 → 후속. 시나리오마다 `sum` · `steps`(단계마다 트래픽 하나 이상) · `handle`(어떻게 처리되나) · `end`(결과). 변형은 새 시나리오가 아니라 마지막 단계 「변형 —」.
-6. `links.js` — 구현 순서 문서 링크. 없으면 비워 둔다.
+1. `title.txt` — a name of 2–4 words. A 「name」, not a 「description」.
+2. `map.js` — `LAYER` · `NODES` · `EDGES`. Canvas coordinates follow the rules in `reference/conventions.md`. Do not put turn numbers in edge labels (they clash with scenario numbers).
+3. `inner.js` — `INNER[id]` for each box. **Logic classes only** (exclude DTOs · entities · config). Message labels put the meaning first, with the method name after it in `<code>`. If there are two flows, split into two diagrams. Write `roles` for each box — why it exists, what it is responsible for, and what it does not do.
+4. `schema.js` — storage boxes only. Tables · columns · meaning · **the flow that writes it**, constraints · indexes, 「tables that deliberately do not exist」, cache key sets (key · type · TTL · writer/reader). Appended to the bottom of the default tab — if it is only in the memo tab, the user cannot find it.
+5. `scenarios.js` — group order is normal flow → disconnect/outage → rejection/conflict → operation/lookup → follow-up. Each scenario has `sum` · `steps` (at least one traffic per step) · `handle` (how it is handled) · `end` (outcome). A variant is not a new scenario but a final step 「변형 —」 ("variant —").
+6. `links.js` — link to the implementation-order document. Leave it empty if there is none.
 
-## 3. 시나리오는 목록부터 합의한다
+## 3. Agree on the scenario list first
 
-사용자가 시나리오 후보를 말하면 **먼저 목록을 나열해 보여 주고** 빼거나 더할 것을 묻는다. 그다음 트래픽을 쓴다. 이 순서를 지키면 한 번에 끝나고, 거꾸로 하면 시나리오를 두 번 쓴다.
+When the user names candidate scenarios, **first list them back** and ask what to remove or add. Then write the traffic. Keeping this order finishes it in one pass; doing it the other way round means writing the scenarios twice.
 
-## 4. 빌드 → 검사 → 보고 → 게시
+## 4. Build → check → report → publish
 
 ```bash
-python3 build.py data out/map.html          # node --check 까지. 실패면 멈춘다
-# 아래 <…> 는 실제 맵의 id 로 바꾼다. stepIdx=2 는 첫 시나리오에 단계가 3개 이상일 때만 맞다 — 아니면 값을 줄인다.
+python3 build.py data out/map.html          # includes node --check. Stop if it fails
+# Replace the <…> below with real ids from the map. stepIdx=2 is only valid when the first scenario has 3 or more steps — otherwise lower the value.
 python3 check.py out/map.nofonts.html \
-  --shot out/s1.png "selectScenario(0); await new Promise(r=>setTimeout(r,50)); applyRel(await involved(SCEN)); stepIdx=2; cap.innerHTML=capFor(2); cap.classList.add('show'); syncPanel(); depart('<간선id>','<보내는노드id>'); arrive('<받는노드id>');" \
-  --shot out/drawer.png "open('<노드id>'); drawer.classList.add('wide');"
+  --shot out/s1.png "selectScenario(0); await new Promise(r=>setTimeout(r,50)); applyRel(await involved(SCEN)); stepIdx=2; cap.innerHTML=capFor(2); cap.classList.add('show'); syncPanel(); depart('<edgeId>','<senderNodeId>'); arrive('<receiverNodeId>');" \
+  --shot out/drawer.png "open('<nodeId>'); drawer.classList.add('wide');"
 ```
 
-- `check.py` 의 마지막 줄 `errs:[]` 가 비어야 한다. 항목마다 원인이 정해져 있다 — `text overflow` 는 상자 폭이나 문구, `overlaps node` 는 라벨 `lx/ly`, `nothing lit` 은 트래픽 없는 단계, `covered by` 는 SVG 상태 클래스 이름 충돌, `inner arrow crosses box` 는 `via` 통로, `panel text overflow` 는 긴 토큰, `inner text overflow` 는 내부 다이어그램의 글자 넘침(`text overflow` 는 메인 노드). 그 밖의 항목은 출력 메시지와 `check.py` 의 해당 검사를 본다.
-- **스크린샷을 반드시 눈으로 본다.** 검사는 넘침과 겹침만 잡고, 「읽히는가」는 못 잡는다. 최소 세 장: 시나리오 중간 상태(흐림 · 켜짐이 보이나) · 드로어 wide(다이어그램 · 역할 · 스키마) · 좁은 폭(900px 미만이면 패널이 접힌다 — `check.py` 의 `--window-size` 를 임시로 줄여 찍는다).
-- 게시·전달은 `out/map.html`(폰트 링크 유지 · 전환 애니메이션 유지)을 쓴다. `*.nofonts.html` 은 검사용이다. 게시 수단이 없으면 이 파일을 그대로 전달하고 브라우저로 열도록 안내한다. 이미 게시한 맵이면 같은 주소에 새 버전으로 올리고 이번 변경을 한 줄 남긴다.
-- 사용자에겐 바뀐 것 · 검사 결과 · 눈으로 확인한 것 · 남은 결정 순으로 짧게. 스킬 산출물 경로나 내부 이름은 말하지 않는다.
+- The last line of `check.py`, `errs:[]`, must be empty. Each item has a fixed cause — `text overflow` is the box width or the wording, `overlaps node` is the label's `lx/ly`, `nothing lit` is a step without traffic, `covered by` is an SVG state class name collision, `inner arrow crosses box` is the `via` lane, `panel text overflow` is a long token, `inner text overflow` is text overflowing in an internal diagram (`text overflow` is for main nodes). For any other item, look at the output message and the corresponding check in `check.py`.
+- **You must look at the screenshots with your own eyes.** The check only catches overflow and overlap; it cannot catch 「is it readable」. At least three shots: a mid-scenario state (are the dimming · lighting visible) · drawer wide (diagram · roles · schema) · narrow width (below 900px the panel collapses — temporarily lower `--window-size` in `check.py` to take it).
+- For publishing · delivery use `out/map.html` (font links kept · transition animations kept). `*.nofonts.html` is for checking. If there is no means of publishing, deliver this file as is and tell the user to open it in a browser. If the map was already published, upload it as a new version at the same address and leave one line describing this change.
+- To the user, keep it short, in this order: what changed · check results · what you confirmed visually · remaining decisions. Do not mention the skill's output paths or internal names.
 
-## 4½. 배치 편집 — 사용자가 끌어 옮기고 크기를 바꾼다
+## 4½. Layout editing — the user drags to move and resize
 
-템플릿에 들어 있다. 게시된 맵에서 사용자가 직접 배치를 다듬고, 그 결과를 데이터로 되가져오는 왕복이다.
+It is built into the template. It is a round trip in which the user refines the layout directly on the published map and the result is brought back into the data.
 
-- 하단 「✥ 배치 편집」이 기본 켜짐. 노드 · 묶음 상자(`box:true`, 안의 노드까지 통째로) · 간선 라벨을 끌어 옮기고, 오른쪽 아래 모서리 손잡이로 크기를 바꾼다. 이동량은 10px 단위로 반올림된다. 빈 곳 드래그는 화면 이동이고, 끄면 상자 위에서도 화면 이동만 된다.
-- 간선은 자동으로 다시 긋는다 — 한쪽 끝만 움직이면 가로 · 세로 두 후보 중 다른 노드를 덜 가로지르는 쪽(`route`), 양 끝이 같이 움직이면(묶음 상자) 손으로 그린 곡선을 그대로 평행이동. 라벨은 자동 배치되므로 겹치면 라벨만 다시 끌면 된다.
-- **옮긴 결과는 그 브라우저의 localStorage 에만 남는다.** 다른 사람 · 다른 기기 · 다음 게시에는 없다. 정본으로 만들려면 사용자가 「배치 복사」로 JSON 을 복사해 주고, 이쪽에서 되적는다:
+- 「✥ 배치 편집」 (layout editing) at the bottom is on by default. Nodes · group boxes (`box:true`, together with the nodes inside) · edge labels are dragged to move, and resized with the handle at the bottom-right corner. Movement is rounded to 10px units. Dragging empty space pans the view, and when it is turned off, even over a box it only pans.
+- Edges are redrawn automatically — if only one end moves, of the two candidates (horizontal · vertical) the one that crosses fewer other nodes (`route`); if both ends move together (group box), the hand-drawn curve is translated as is. Labels are placed automatically, so if they overlap, just drag the label again.
+- **The moved result is kept only in that browser's localStorage.** It is not there for other people · other devices · the next publish. To make it the source of truth, the user copies the JSON with 「배치 복사」 (copy layout) and hands it over, and you write it back on this side:
 
 ```bash
-python3 apply_layout.py data/map.js layout.json      # 바뀐 값만 고친다 · --dry 로 미리보기
+python3 apply_layout.py data/map.js layout.json      # changes only the values that differ · preview with --dry
 python3 build.py data out/map.html && python3 check.py out/map.nofonts.html
 ```
 
-  되적은 뒤 검사를 꼭 돌린다 — 자동 라벨이 노드와 겹치면 `overlaps node` 로 잡힌다. 「되돌리기」는 게시된 원래 배치로 돌린다(localStorage 삭제).
-- JSON 모양은 `{ nodes: { id: [x, y, w, h] }, edges: { id: [path, lx, ly] } }` — map.js 의 같은 필드다. `extract.py` 왕복과도 호환된다.
-- 사용자에게 말할 때: 「옮긴 배치는 본인 브라우저에만 남으니, 정본으로 올리려면 배치 복사 JSON 을 보내 달라」를 한 번은 말해 둔다.
+  Always run the check after writing it back — if an automatic label overlaps a node, it is caught as `overlaps node`. 「되돌리기」 (reset) returns to the original published layout (deletes localStorage).
+- The JSON shape is `{ nodes: { id: [x, y, w, h] }, edges: { id: [path, lx, ly] } }` — the same fields as in map.js. It is also compatible with the `extract.py` round trip.
+- When talking to the user: say at least once, 「the moved layout stays only in your browser, so to make it the source of truth, send me the 배치 복사 (copy layout) JSON」.
 
-## 5. 내용 규율
+## 5. Content discipline
 
-- **보안**: 토큰 · 비밀번호 · 키는 문서 · 맵 · 예제에 넣지 않는다. 내부 PK 는 「밖으로 안 나간다」고만 적고 값을 적지 않는다. 상류 식별자(요청 id 등)는 「내부 컬럼」으로만.
-- **번호**: 설계 문서의 D·Q 번호는 맵 안에서만. 레포 코드·주석·커밋에는 넣지 않는다.
-- **추측 금지**: 코드에서 못 확인한 클래스·경로는 「제안」이라고 적는다. 에러 코드 번호도 「번호는 제안」.
-- **의미 우선**: 메시지 라벨 · 시나리오 단계 · 역할은 「무슨 뜻인가」를 먼저 쓴다. 메서드명은 라벨 뒤에 `<code>` 로 붙인다.
-- 외부 사람이 볼 수 있다면 게시 전에 그 사실을 사용자에게 말한다.
+- **Security**: do not put tokens · passwords · keys into documents · the map · examples. For internal PKs write only 「밖으로 안 나간다」 ("never leaves the system") and never the values. Upstream identifiers (request ids etc.) only as 「내부 컬럼」 ("internal column").
+- **Numbers**: the design document's D · Q numbers are used only inside the map. Never put them in repo code · comments · commits.
+- **No guessing**: classes · paths not confirmed in the code are written as 「제안」 ("proposed"). Error code numbers too: 「번호는 제안」 ("number is proposed").
+- **Meaning first**: message labels · scenario steps · roles write 「what it means」 first. Method names are appended after the label in `<code>`.
+- If outsiders may see it, tell the user so before publishing.
 
-## 함정(템플릿에 이미 고쳐져 있지만 수정할 때 다시 밟기 쉽다)
+## Pitfalls (already fixed in the template, but easy to step on again when modifying it)
 
-- 헤드리스 가상 시간에선 `requestAnimationFrame` 애니메이션이 끝나지 않는다. 검사는 `travel` 을 스텁하고, 스크린샷의 중간 상태는 `depart/arrive/mark/cut` 으로 직접 만든다. CSS 전환도 안 돈다 — 검사 사본에만 `transition:none`.
-- `--dump-dom` 은 페이지 스크립트가 끝나기 전에 찍힐 수 있다. 결과는 `<pre id="chk">` 에 모아 쓰고, 비어 있으면 JS 오류부터 의심한다. iframe 하네스는 멈춘다.
-- 드라이런 분기(`if (DRY) return Promise.resolve()`)는 `new Promise` **밖**에 있어야 한다. 안에 두면 바깥 Promise 가 영원히 안 끝나 단계가 멈춘다.
-- 패널을 도킹할 때 SVG 는 `width:auto` 가 아니라 `calc(100% - 패널폭)`. 절대 배치된 치환 요소는 auto 면 고유 비율로 커진다.
-- SVG 상태 클래스와 HTML 패널 클래스 이름이 겹치면 패널 규칙(z-index · width)이 SVG 에 붙어 버튼이 지도 밑에 깔린다.
-- 전폭 상자로 가는 내부 화살표는 수평 분기로 자기 상자를 가로지를 수 있다 — 렌더러는 중심이 겹치면 세로로 맞춘다.
-- 산출 HTML 을 직접 고치지 않는다. 데이터 파일을 고치고 다시 빌드한다. 그래야 `extract.py` 왕복이 성립한다.
-- 배치 편집에서 노드를 옮기면 렌더러가 그 노드의 `<g>` 자식을 다시 만든다(`drawNode`). 노드 그리기 코드를 고칠 때는 초기 그리기와 이동 뒤 그리기가 같은 함수를 타게 둔다 — 둘로 갈라지면 옮긴 뒤 모양이 달라진다.
-- 자동 경로의 `route` 는 베지어를 샘플링해 다른 노드와의 교차 수를 센다. 노드가 아주 촘촘하면 두 후보가 모두 가로질러 하나를 고른다 — 그때는 사용자가 라벨 · 노드를 조금 더 끌어야 한다. 손으로 그린 `path` 는 양 끝이 함께 움직일 때만 살아남는다.
-- 노드 글줄 간격은 제목 28 · 부제 48+16i · 꼬리표 h−11 이다. 부제 두 줄에 높이 90 이 하한 — 더 낮추면 꼬리표와 겹친다(크기 손잡이의 최소 높이 60 은 부제가 하나일 때 기준).
+- In headless virtual time, `requestAnimationFrame` animations never finish. The check stubs `travel`, and the mid-state for screenshots is built directly with `depart/arrive/mark/cut`. CSS transitions do not run either — `transition:none` only in the check copy.
+- `--dump-dom` can be captured before the page script finishes. Results are gathered into `<pre id="chk">`; if it is empty, suspect a JS error first. An iframe harness hangs.
+- The dry-run branch (`if (DRY) return Promise.resolve()`) must be **outside** the `new Promise`. If it is inside, the outer Promise never finishes and the step hangs.
+- When docking the panel, the SVG is `calc(100% - panel width)`, not `width:auto`. An absolutely positioned replaced element grows to its intrinsic ratio when auto.
+- If an SVG state class name and an HTML panel class name collide, the panel rules (z-index · width) attach to the SVG and the buttons end up under the map.
+- An internal arrow to a full-width box can cross its own box with a horizontal branch — the renderer aligns it vertically when the centers overlap.
+- Do not edit the output HTML directly. Edit the data files and rebuild. That is what keeps the `extract.py` round trip valid.
+- When a node is moved in layout editing, the renderer recreates that node's `<g>` children (`drawNode`). When changing the node drawing code, keep the initial draw and the post-move draw going through the same function — if they split into two, the shape differs after moving.
+- The automatic path's `route` samples the Bezier and counts crossings with other nodes. When nodes are very dense, both candidates cross and it picks one — then the user has to drag labels · nodes a bit more. A hand-drawn `path` survives only when both ends move together.
+- Node text line spacing is title 28 · subtitle 48+16i · tag h−11. With two subtitle lines, height 90 is the minimum — any lower and it overlaps the tag (the resize handle's minimum height of 60 assumes a single subtitle).

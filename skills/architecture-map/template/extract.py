@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""게시된(또는 빌드된) HTML 에서 데이터 블록을 다시 꺼낸다 — 게시된 HTML 이 곧 정본이라 다음 세션은 이걸로 시작한다.
+"""Pulls the data blocks back out of a published (or built) HTML — the published HTML is the source of truth, so the next session starts from this.
 
-사용: python3 extract.py <page.html> <data-dir>
-  게시된 HTML 을 넘기면 title.txt · map.js · inner.js · schema.js · scenarios.js · links.js 가 생긴다.
+Usage: python3 extract.py <page.html> <data-dir>
+  Given the published HTML, it produces title.txt · map.js · inner.js · schema.js · scenarios.js · links.js.
 """
 import pathlib, re, sys
 
@@ -15,5 +15,5 @@ NAMES = {'DATA_MAP': 'map.js', 'DATA_INNER': 'inner.js', 'DATA_SCHEMA': 'schema.
 for key, name in NAMES.items():
     m = re.search(rf'// @@begin {key}\n(.*?)\n// @@end {key}', h, re.S)
     if not m:
-        print('없음:', key); continue
+        print('not found:', key); continue
     (data / name).write_text(m.group(1).rstrip('\n') + '\n'); print('wrote', data / name, len(m.group(1)), 'bytes')
