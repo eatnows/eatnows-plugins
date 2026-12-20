@@ -52,7 +52,7 @@ claude plugin install elp@elp -s project                     # --global 이면 -
 
 폴더 복사로 **폴백**하는 경우(폴백했다고 출력한다): `claude` 명령이 없을 때 · 마켓플레이스 등록이 실패했을 때 · 플러그인 `install` 이 실패했을 때 · 터미널이 아니고 `--yes` 도 없어서 확인을 받을 수 없을 때(파이프 · CI 는 예전과 같이 복사). 확인에 `n` 이면 실행도 복사도 외부 의존성(`herdr` 등) 생성도 하지 않는다. 이 CLI 는 `~/.claude/plugins/*` 나 `settings.json` 을 직접 쓰지 않는다 — 그건 `claude` 가 쓴다.
 
-**호출 이름.** 플러그인으로 설치한 skill 은 `/elp:<skill>` 로 부른다(`/elp:worklog`, `/elp:herdr-orchestrate`, `/elp:herdr-orchestrate-low`, `/elp:architecture-map`, `/elp:readback`). 복사본은 `/worklog`. skill 끼리 서로 부르는 대목은 어느 쪽 이름이든 읽히게 적혀 있다.
+**호출 이름.** 플러그인으로 설치한 skill 은 `/elp:<skill>` 로 부른다(`/elp:worklog`, `/elp:herdr-orchestrate`, `/elp:herdr-orchestrate-low`, `/elp:architecture-map`, `/elp:readback`, `/elp:web-lookup`). 복사본은 `/worklog`. skill 끼리 서로 부르는 대목은 어느 쪽 이름이든 읽히게 적혀 있다.
 
 **기존 복사본.** 고른 skill 이 설치 범위와 같은 폴더(project → `.claude/skills/<이름>`, `--global` → `~/.claude/skills/<이름>`)에 이미 있으면 설치 뒤에 경로를 알려 준다(이 CLI 가 설치한 것인지는 기록이 없어 이름과 `SKILL.md` 로만 찾는다). 같은 이름을 두 방식으로 두면 둘 다 로드돼 충돌은 없지만 트리거가 겹칠 수 있다. 지우려면 `--remove-old` 를 붙이면 되고, 그래도 경로를 보여 주고 `[y/N]` 를 따로 묻는다(터미널이 아니면 지우지 않는다). 고르지 않았지만 플러그인에 담겨 겹치는 복사본도 경로만 알리고 지우지 않는다. 다른 범위의 복사본(예: project 설치 때의 `~/.claude/skills`)은 "참고"로 경로만 알리고 지우지 않는다.
 
@@ -86,6 +86,7 @@ project 범위였다면 `.claude/settings.json` 에 `eatnows-plugins` 항목이 
 | `herdr-orchestrate` | Herdr 로 작업 · 리뷰 세션을 띄워 위임 → 리뷰 → 반영 루프. 세션을 만들 때 같은 계열의 최신 모델을 조회해 쓴다. agent · 모델 · effort 를 세션별로 지정 가능 | Herdr pane 안(`HERDR_ENV=1`), `herdr` 바이너리, `jq`, `perl` |
 | `herdr-orchestrate-low` | 위와 같되 최상위 모델 대신 중간 · 가벼운 모델(tier)을 쓰는 저비용판. agent · 모델 · effort 를 세션별로 지정 가능 | 위와 같음 |
 | `readback` | 일을 받으면 시작 전에 요청자의 목표 · 풀려는 문제를 자기 말로 되짚고 불명확한 점을 짚은 뒤 `GO` 나 정정을 기다린다(복명복창) | 없음 |
+| `web-lookup` | 웹 조회를 싼 서브에이전트에 맡겨 결론과 출처만 받는다. 답이 페이지에 그대로 있으면 가벼운 모델, 비교 · 추론 · 결정의 근거면 중간 모델 | 없음 |
 | `worklog` | 끝난 작업의 기록(결과 · 변경 · 검증 · 결정 · 미결)을 문서 앱에 노트로 남긴다. 백엔드 `obsidian` · `markdown`, 저장 위치 · 분류(PARA 등 프리셋) · 언어는 사용자 설정. 다른 skill(예: herdr-orchestrate 의 시작 · 완료 처리)이 붙어 쓸 수 있는 선택 기능 | 없음(설정 파일 하나) |
 
 ## 모델 지정 (herdr-orchestrate · herdr-orchestrate-low)
