@@ -95,7 +95,7 @@ project 범위였다면 `.claude/settings.json` 에 `eatnows-plugins` 항목이 
 
 ```bash
 ORCH_KIND=codex ORCH_TIER=light ORCH_EFFORT=high spawn.sh …   # agent · tier · effort
-ORCH_MODEL_AGY_MID=gemini-4-hydrogen spawn.sh …                # tier 별 기본 모델만 바꾸기
+ORCH_MODEL_AGY_MID=gemini-4-helium spawn.sh …                # tier 별 기본 모델만 바꾸기
 ```
 
 우선순위: `-- --model` > `ORCH_MODEL` > `ORCH_MODEL_<KIND>_<TIER>` > 최신 조회 > 표.

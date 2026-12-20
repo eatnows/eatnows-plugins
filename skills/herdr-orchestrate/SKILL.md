@@ -174,8 +174,8 @@ When you receive a new task, **spawn the task's first session (the work session,
 
 | tier | Claude Code | Codex (GPT) | Antigravity (Gemini) |
 |---|---|---|---|
-| `top` | `opus` | `astra` → `sol` → `terra` | `carbon` → `neon` → `hydrogen` |
-| `std` | `sonnet` | `terra` → `luna` | `neon` → `hydrogen` |
+| `top` | `opus` | `astra` → `sol` → `terra` | `carbon` → `neon` → `helium` |
+| `std` | `sonnet` | `terra` → `luna` | `neon` → `helium` |
 
 - `claude` is not looked up because its aliases (`opus` · `sonnet`) point to the latest. `codex` uses the highest version among `gpt-<version>-<family>` in `~/.codex/models_cache.json`; `agy` uses the 「Available models」 list printed by `agy --model __probe__` (cached for 1 hour; on failure, not looked up again for 5 minutes; not looked up if the user gave `-- --model`).
 - If an earlier family isn't available on this account, it steps down to lower families in arrow order, and if it stepped down it raises effort to high (the `ORCH_EFFORT` value if given). If the result differs from the table value, the script prints one line on stderr, **`model: <kind>/<tier> table <default id> → looked up <found id>`** (followed by ` (effort <level>)` whenever an effort value is set — from `ORCH_EFFORT`, the default, or the step-down to high) — record that line in `board.md` and in the sessions line of the final report.
