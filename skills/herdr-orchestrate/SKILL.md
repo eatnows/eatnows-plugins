@@ -82,7 +82,7 @@ What goes into the manager brief (SendMessage):
 
 **Main's job after handing over** — only escalating the manager's questions to the user and sending the answers back, and receiving the final report and passing it on to the user. Main does not talk directly to sessions the manager spawned (instructions would come from two directions). Main cross-checks the commit range in the final report once with `git log`.
 
-**If you are a manager session reading this skill** — everything below is your job, and 「does not do work itself」 applies to you as is (even small fixes · lookups get a session). Four things differ. ⑴ Where it says to escalate to 「the user」, escalate to the main session (the brief's `from`) via SendMessage — there is no user in your pane. ⑵ Do not spawn another manager session. Delegation is one level deep. ⑶ Do not merge. Do not take outward actions outside the scope of permission written in the brief (deploy · posting · pushing to a permanent branch) either. If one becomes necessary, escalate it to main and wait until main checks with the user and answers. §3 「Putting the user's instruction in directly via Herdr」 is done **only by main** — only main receives the user's confirmation directly in the current turn. The manager escalates to main if needed. ⑷ You write the task's worklog note in the turn you open its last PR (§6 「Worklog note」) — by invoking the worklog skill only.
+**If you are a manager session reading this skill** — everything below is your job, and 「does not do work itself」 applies to you as is (even small fixes · lookups get a session). Four things differ. ⑴ Where it says to escalate to 「the user」, escalate to the main session (the brief's `from`) via SendMessage — there is no user in your pane. ⑵ Do not spawn another manager session. Delegation is one level deep. ⑶ Do not merge. Do not take outward actions outside the scope of permission written in the brief (deploy · posting · pushing to a permanent branch) either. If one becomes necessary, escalate it to main and wait until main checks with the user and answers. §3 「Putting the user's instruction in directly via Herdr」 is done **only by main** — only main receives the user's confirmation directly in the current turn. The manager escalates to main if needed. ⑷ You write the task's worklog note (§6 「Worklog note」).
 
 ## 0. Before starting
 
@@ -368,16 +368,16 @@ The manager cross-checks the report with `gh pr view <number> --json state,baseR
 
 Only if worklog's config exists (`WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/config.json` → `~/.config/worklog/config.json`). If not, skip silently; setup is the user's, through worklog. Each write happens in a turn that session spends anyway, with its context and prompt cache warm — never wake a session just for the note.
 
-- **Writer** — the work session. For a task handed to a manager, the manager, in the turn it opens the last PR (before its final report). One note per task.
-- **PR turn** — add to the push · PR instruction only what the writer doesn't know: `key` = slug, where it goes (category · name) if set, the board's decisions · rejected options. No format or rules — the worklog skill has them. The writer invokes the worklog skill (`worklog`, or `elp:worklog` as a plugin) with `status: active` (PR link, awaiting review), and replies with the PR URL and note path in one line (plus **`no hub`** if worklog wrote without one).
+- **Writer** — the work session. For a task handed to a manager, the manager, in the turn it confirms the last PR; it puts the note path in its final report. One note per task.
+- **PR turn** — add to the push · PR instruction one line: invoke the worklog skill (`worklog`, or `elp:worklog` as a plugin) with `status: active`, `key` = slug, where it goes (category · name) if set, the board's decisions · rejected options, and reply with the PR URL and note path (plus **`no hub`** if worklog wrote without one). No format or rules — the worklog skill has them.
 - **Main** writes **`worklog: <key> · <note path>`** on the board. It does not open the note.
-- **While the PR is open** — if the writer works again (e.g. the user's review), it updates the note in that same turn.
-- **Merge** — main sets it to `status: done` in the turn it confirms the merge (§7). Nothing else is rewritten; moving · hub are worklog's.
+- **While the PR is open** — any later instruction to the writer (e.g. the user's review) says 「update the worklog note `<key>`」, done in that same turn.
+- **Merge** — main sets it to `status: done` in the turn it confirms the merge (§7). Nothing else is rewritten; moving · hub are worklog's. Read only the result line.
 - **Closed without merge** — main tells the user about the note and asks what to do.
-- **No PR** (research · docs) — put the same instruction in the brief; the session writes it with its final report, as `status: done`.
-- **Data sessions only** (lookups · analysis) — no note. Only if the user asks for one, main writes it from the conclusion it already has.
-- **Fallback** — if the writer has no worklog skill or isn't Claude (codex etc.), main invokes worklog itself from its report.
-- A failure doesn't block. One line in the report: **`log failed:`** `<reason>`.
+- **No PR** (research · docs) — put the same line in the brief, as `status: done`, written once the work passes (verification **`APPROVE`**, or none needed). Ended **`BLOCKED`** or round-3 **`CHANGES`**: `status: active`.
+- **Data sessions only** (lookups · analysis) — no note. Only if the user asks for one, main writes it from the conclusion it already has, as `status: done`.
+- **Fallback** — if the writer has no worklog skill or isn't Claude (codex etc.), main invokes worklog itself from its report — if main has no worklog skill either, skip.
+- A failure doesn't block. One line in the report: **`log failed:`** `<reason>`; retry in the writer's next working turn.
 
 ### When done, remove the worktree
 
@@ -434,8 +434,8 @@ For the user, a merge notice is the signal that the task is finished. Don't leav
 
 1. Find #N's PR URL and its task in `board.md`. If it is in no board, or in more than one (the same number in different repos), say so and ask.
 2. Confirm it is `MERGED` with `gh pr view <PR URL> --json state,mergedAt` (a bare number is resolved against the cwd's repo). If not (`OPEN` · `CLOSED`), report the state as is and don't do the steps below (for `CLOSED`, §6 「Worklog note」).
-3. Write **`#<N> merged <mergedAt>`** on the board. Only when all of that task's PRs are MERGED, mark the task complete and go on to 4 · 5 below — if PRs remain, say so and stop. If the task was handed to a manager session, also write it in main's `board.md` (§1) and tell the manager about the merge as well. If the board has a **`worklog:`** line, invoke the worklog skill to set that note to `status: done` — only the status (§6 「Worklog note」).
-4. Propose closing that task's tab. How and when to close is exactly the opening paragraph of this section (closing tabs); if the user agrees, close it and then do 「container cleanup」.
+3. Write **`#<N> merged <mergedAt>`** on the board. Only when all of that task's PRs are MERGED, mark the task complete and go on to 4 · 5 below — if PRs remain, say so and stop. If the task was handed to a manager session, also write it in main's `board.md` (§1) and tell the manager about the merge if it is still up. If the board has a **`worklog:`** line, invoke the worklog skill to set that note to `status: done` — only the status (§6 「Worklog note」).
+4. Propose closing that task's tab, if still open. How and when to close is exactly the opening paragraph of this section (closing tabs); if the user agrees, close it and then do 「container cleanup」.
 5. One line to the user: `<color> <task name> — #N merge confirmed, marked complete. Close tab 「<tab name>」?` — after closing, one line `Cleanup: tab · worktree · N containers`.
 
 PR · rebase · worktree cleanup were already finished in §6, so don't do them again here.
