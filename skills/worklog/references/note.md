@@ -43,9 +43,9 @@ status: <active|done>
 category: "<category>"
 name: "<name>"
 domain: ["<domain>", ...]
-related: [<[[note]]>, ...]
+related: ["[[<note>]]", ...]
 prs: [<PR URL>]
-tags: [<tagPrefix>/done, <tagPrefix>/<domain>]
+tags: ["<tagPrefix>/done", "<tagPrefix>/<domain>"]
 ---
 # <title>
 [[<name>]] · [[<domain>]] ...
@@ -60,7 +60,7 @@ tags: [<tagPrefix>/done, <tagPrefix>/<domain>]
 ## Related notes · Links
 ```
 
-**Quoting.** Every frontmatter value that comes from user text (`title` · `category` · `name` · `domain` · `meta` values) is written in double quotes, with `\` as `\\` and `"` as `\"`. An unquoted `title: a: b` is invalid YAML and breaks the properties. `date` · `status` · `key` (kebab-case) stay bare. Read existing notes in either form (quoted or bare); when worklog rewrites a `title` · `name`, it writes the quoted form.
+**Quoting.** Every frontmatter value that comes from user text (`title` · `category` · `name` · `domain`, and the `tags` entries built from them; hub `title` too) is written in double quotes, with `\` as `\\` and `"` as `\"`. Collapse newlines to a single line. An unquoted `title: a: b` is invalid YAML and breaks the properties. `date` · `status` · `key` (kebab-case) stay bare. Read existing notes in either form (quoted or bare); when worklog rewrites a `title` · `name`, it writes the quoted form.
 
 **Top link line** (`[[<name>]] · [[<domain>]]`) links only to hub notes that exist. If only some exist, link only those; if none exist, omit the line **entirely** (no links without a target).
 

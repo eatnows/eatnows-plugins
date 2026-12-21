@@ -13,8 +13,8 @@ title: "<note title>"
 date: <YYYY-MM-DD>
 name: "<name>"
 status: <source's status>
-source: <source note link>
-tags: [<tagPrefix>/daily-index]
+source: "[[<source note>]]"
+tags: ["<tagPrefix>/daily-index"]
 ---
 # <title>
 [[<name>]]
