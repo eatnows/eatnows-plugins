@@ -408,6 +408,7 @@ git -C <original checkout> worktree prune
 
 - **Don't delete the branch.** The PR points to it. Before removing the worktree, check that the local branch and `origin/<branch>` are the same commit (`git rev-parse <branch> origin/<branch>`) — if they differ, there are unpushed commits.
 - **Don't use `--force`.** A refusal means uncommitted changes or untracked files remain. Report to the user what remains and leave it as is — those files may be part of the work.
+- **Remove its separate `CARGO_TARGET_DIR` too.** If the worktree used its own target folder, delete it with the worktree — only one named for this task's slug (e.g. `<repo>-<slug>-target`), never another task's target.
 - **When not to remove it** — when it was escalated to the user with round-3 **`CHANGES`** or ended with **`BLOCKED`** (the work isn't done), when the user said to leave this work uncommitted, when it is a worktree this skill did not create. Work where the user said "do it right here" has no worktree to remove.
 - If review feedback for the same PR comes after it was removed (the exception in §2 「Follow-up requests default to a new session」), have the work session recreate it with `git worktree add <path> <branch>`, and remove it again when done.
 
