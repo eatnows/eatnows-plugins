@@ -36,13 +36,13 @@ Note template (language per `language`; headings shown with their en values from
 
 ```markdown
 ---
-title: <title>
+title: "<title>"
 key: <key>
 date: <YYYY-MM-DD>
 status: <active|done>
-category: <category>
-name: <name>
-domain: [<domain>, ...]
+category: "<category>"
+name: "<name>"
+domain: ["<domain>", ...]
 related: [<[[note]]>, ...]
 prs: [<PR URL>]
 tags: [<tagPrefix>/done, <tagPrefix>/<domain>]
@@ -59,6 +59,8 @@ tags: [<tagPrefix>/done, <tagPrefix>/<domain>]
 ## Participants · Tools
 ## Related notes · Links
 ```
+
+**Quoting.** Every frontmatter value that comes from user text (`title` · `category` · `name` · `domain` · `meta` values) is written in double quotes, with `\` as `\\` and `"` as `\"`. An unquoted `title: a: b` is invalid YAML and breaks the properties. `date` · `status` · `key` (kebab-case) stay bare. Read existing notes in either form (quoted or bare); when worklog rewrites a `title` · `name`, it writes the quoted form.
 
 **Top link line** (`[[<name>]] · [[<domain>]]`) links only to hub notes that exist. If only some exist, link only those; if none exist, omit the line **entirely** (no links without a target).
 

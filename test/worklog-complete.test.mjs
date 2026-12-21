@@ -182,3 +182,16 @@ test("three keys racing to reclaim one dead lock still keep the hub consistent",
     assert.equal(v.read("4-Archives/soom/soom.md").match(/^- done · /gm).length, 3, `round ${round}`);
   }
 });
+
+test('quoted title with ": " and escapes survives completion byte for byte', () => {
+  const v = vault();
+  const title = 'title: "agy: 10m \\"timeout\\" \\\\ x"';
+  v.put("1-Projects/soom/2026-12-13-a.md", note("a").replace("title: a", title));
+  v.put("1-Projects/soom/soom.md", hub(["- active · [[2026-12-13-a]] — one"]));
+  v.put("Daily/2026/12/13/soom-a.md", daily("a", '"[[2026-12-13-a]]"').replace("title: a", title) + "[[2026-12-13-a]]\n");
+  const r = v.run("a");
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(v.read("4-Archives/soom/2026-12-13-a.md").includes(`\n${title}\n`));
+  assert.ok(v.read("Daily/2026/12/13/soom-a.md").includes(`\n${title}\n`));
+  assert.match(v.read("Daily/2026/12/13/soom-a.md"), /status: done/);
+});

@@ -9,9 +9,9 @@ Notes stay where the layout (`preset`) puts them (for PARA, `<category>/<name>/`
 ```markdown
 ---
 kind: daily-index
-title: <note title>
+title: "<note title>"
 date: <YYYY-MM-DD>
-name: <name>
+name: "<name>"
 status: <source's status>
 source: <source note link>
 tags: [<tagPrefix>/daily-index]
@@ -22,7 +22,7 @@ tags: [<tagPrefix>/daily-index]
 [[<source note>]]
 ```
 
-The `<name>` hub link only **when the hub exists** (same rule as the `note.md` top link line; if absent, drop the line). Link · property formatting follows the backend. **Do not include `key` · `prs` fields, and add `kind: daily-index`**, so that the idempotency search that finds notes by `key:` · PR, hub scanning, and date-index recomputation do not mistake this file for a note (every scan skips `kind: daily-index` files). The only things in the link file that point to the source are `source` and the body link.
+`title` · `name` are quoted as in `note.md` (**Quoting**). The `<name>` hub link only **when the hub exists** (same rule as the `note.md` top link line; if absent, drop the line). Link · property formatting follows the backend. **Do not include `key` · `prs` fields, and add `kind: daily-index`**, so that the idempotency search that finds notes by `key:` · PR, hub scanning, and date-index recomputation do not mistake this file for a note (every scan skips `kind: daily-index` files). The only things in the link file that point to the source are `source` and the body link.
 
 **Automatic creation.** Having it turned on is itself the user's confirmation, so create and update without asking. Create missing `<dateIndex.folder>` · year · month · day folders and report it (an exception to `layout.md` rule 5's confirmation). Otherwise follow `safety.md`'s write rules (temporary file · sensitive-information check · no overwriting) as is. For `daily` granularity, one link file per section (`source` is the date file, the summary is the section heading).
 
