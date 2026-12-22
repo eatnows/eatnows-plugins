@@ -386,7 +386,7 @@ The manager cross-checks the report with `gh pr view <number> --json state,baseR
 Only if worklog's config exists (`WORKLOG_CONFIG` → `$XDG_CONFIG_HOME/worklog/config.json` → `~/.config/worklog/config.json`). If not, skip silently; setup is the user's, through worklog. Each write happens in a turn that session spends anyway, with its context and prompt cache warm — never wake a session just for the note.
 
 - **Writer** — the manager session (every task has one), in the turn it confirms the last PR. One note per task.
-- **How** — invoke the worklog skill (`worklog`, or `elp:worklog` as a plugin) with `status: active`, `key` = slug, where it goes (category · name) if set, and the board's decisions · rejected options; put the PR URL and note path in the final report (plus **`no hub`** if worklog wrote without one). No format or rules — the worklog skill has them.
+- **How** — invoke the worklog skill (`worklog`, or `elp:worklog` as a plugin) with `status: active`, `key` = slug, where it goes (category · name) if set, `domain` (the product areas the task touched, main one first), and the board's decisions · rejected options; put the PR URL and note path in the final report (plus **`no hub`** if worklog wrote without one). No format or rules — the worklog skill has them.
 - **Main** writes **`worklog: <key> · <note path>`** on the board. It does not open the note.
 - **While the PR is open** — any later instruction to the writer (e.g. the user's review) says 「update the worklog note `<key>`」, done in that same turn.
 - **Merge** — in the turn it confirms the merge (§7), main invokes the worklog skill with that `key` and `status: done`, nothing else. How it is marked done, moved and linked is worklog's. Read only the result line.
