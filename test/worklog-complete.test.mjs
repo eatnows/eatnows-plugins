@@ -195,3 +195,14 @@ test('quoted title with ": " and escapes survives completion byte for byte', () 
   assert.ok(v.read("Daily/2026/12/13/soom-a.md").includes(`\n${title}\n`));
   assert.match(v.read("Daily/2026/12/13/soom-a.md"), /status: done/);
 });
+
+test("multi-value domain (inline and block list) survives completion byte for byte", () => {
+  for (const domain of ['domain: ["studio", "ai"]', 'domain:\n  - "studio"\n  - "ai"']) {
+    const v = vault();
+    const src = note("a").replace("name: soom\n", `name: soom\n${domain}\n`);
+    v.put("1-Projects/soom/2026-12-13-a.md", src);
+    const r = v.run("a");
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(v.read("4-Archives/soom/2026-12-13-a.md"), src.replace("status: active\ncategory: projects", "status: done\ncategory: archives"));
+  }
+});

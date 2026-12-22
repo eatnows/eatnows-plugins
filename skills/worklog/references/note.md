@@ -19,7 +19,7 @@ The caller (a skill or the user) passes these.
 | `key` idempotency key | Optional (default: kebab-case made from `title`) | frontmatter |
 | `category` a classification key defined by the layout | Optional | frontmatter, path |
 | `name` the name within the classification (for PARA, the project · area name; may also be passed as `project` · `area`) | Optional | frontmatter, path, top link |
-| `domain` domain · topic (multiple allowed) | Optional | frontmatter, top link, tags |
+| `domain` product area(s) the work is in (multiple allowed) | Optional (default: worklog decides, **Domain** below) | frontmatter, top link, tags |
 | `related` related notes (list of keys or note names) | Optional | frontmatter, body |
 | `status` the status of this record (note) — `active` · `done` | Optional (default `active`) | frontmatter `status`, hub list |
 | `meta` object of arbitrary fields | Optional | `path` variable `{meta.<key>}`, frontmatter |
@@ -30,7 +30,13 @@ The caller (a skill or the user) passes these.
 
 `prs` is a list of **full PR URLs**. The idempotency search greps by URL or PR number (`pull/<number>`).
 
-If a required item is empty, ask the user once, or fill it by summarizing from the current conversation. **Do not dump the whole conversation.** If an optional item is absent, omit that section. If `category` · `name` · `domain` are not passed, use `defaults`; if `path` still needs them, ask as in `layout.md` rule 2.
+If a required item is empty, ask the user once, or fill it by summarizing from the current conversation. **Do not dump the whole conversation.** If an optional item is absent, omit that section. If `category` · `name` · `domain` are not passed, use `defaults`; if `path` still needs `category` · `name`, ask as in `layout.md` rule 2.
+
+**Domain.** Every note gets a `domain`; when neither the caller nor `defaults` gives one, decide it from the work without asking.
+- A domain is an area of the product (`studio`, `idea`, `ai`, `setting`), not a language or technology. With several, the main one goes first: `["studio", "ai"]`.
+- Do not split names. If the user or project has set a list, pick from it. Otherwise reuse a domain that existing notes of the same `name` use (of all notes when there is no `name`), and coin a new one only when none fits, saying so in the report.
+- To see what is in use, read frontmatter only (file backends): `grep -rlE --include='*.md' '^name: "?<name>"?$' <root/folder> | while IFS= read -r f; do sed -n '2,/^---$/p' "$f" | grep -A5 '^domain:'; done`
+- When updating the content of a note that has no `domain`, add it and its tags. A note that has one keeps it unless the caller passes another. A status-only completion does not touch it, and other notes are not backfilled.
 
 Note template (language per `language`; headings shown with their en values from the table below):
 
