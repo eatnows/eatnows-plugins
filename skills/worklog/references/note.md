@@ -34,9 +34,12 @@ If a required item is empty, ask the user once, or fill it by summarizing from t
 
 **Domain.** Every note gets a `domain`; when neither the caller nor `defaults` gives one, decide it from the work without asking.
 - A domain is an area of the product (`studio`, `idea`, `ai`, `setting`), not a language or technology. With several, the main one goes first: `["studio", "ai"]`.
-- Do not split names. If the user or project has set a list, pick from it. Otherwise reuse a domain that existing notes of the same `name` use (of all notes when there is no `name`), and coin a new one only when none fits, saying so in the report.
-- To see what is in use, read frontmatter only (file backends): `grep -rlE --include='*.md' '^name: "?<name>"?$' <root/folder> | while IFS= read -r f; do sed -n '2,/^---$/p' "$f" | grep -A5 '^domain:'; done`
-- When updating the content of a note that has no `domain`, add it and its tags. A note that has one keeps it unless the caller passes another. A status-only completion does not touch it, and other notes are not backfilled.
+- Do not split names. If the user or project has set a list, pick from it. Otherwise reuse a domain that existing notes of the same `name` use (of all notes when there is no `name`), and coin a new one only when none fits (spelled as other notes spell it, if any do), saying so in the report. This also covers a domain another skill picked from the work (`settings` becomes the `setting` in use); one the user named stays as is.
+- To see what is in use, read frontmatter only (file backends). This counts each `name` | `domain` pair:
+  ```bash
+  find <root/folder> -name '*.md' -exec awk 'FNR==1{fm=($0=="---");n=d="";l=0;next} !fm{next} $0=="---"{fm=0;if(d!="")print n" | "d;next} /^name:/{n=$0} /^domain:/{d=$0;l=1;next} l&&/^[ \t]*-/{d=d" "$0;next} {l=0}' {} + | sort | uniq -c
+  ```
+- When updating the content of a note that has no `domain`, add it and its tags. A note that has one keeps it unless the caller passes another (a `daily` file collects the domains of all its sections). A status-only completion does not touch it, and other notes are not backfilled.
 
 Note template (language per `language`; headings shown with their en values from the table below):
 
