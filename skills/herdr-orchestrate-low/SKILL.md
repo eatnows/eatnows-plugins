@@ -200,7 +200,7 @@ The work session knows nothing of this conversation. The brief message is the wh
 
 - **Goal and background** — quote the user's original words as closely as possible. The requirement changing while the manager summarizes it is the most common accident in delegation.
 - **Scope** — what to touch and what not to touch. Adjacent defects outside the ticket's scope: don't fix, only report.
-- **Done criteria** — what has to pass for it to be done (tests · build · repro steps).
+- **Done criteria** — what has to pass for it to be done (tests · build · repro steps). Work meant to improve speed, size or cost measures before changing anything, in a way that can be repeated after.
 - **Work location** — cwd, worktree · branch policy.
 - **Prohibited** — no push · PR · merge · posting to external channels during the work. Push and PR are instructed separately by the manager after the review loop ends (§6). **Do** commit, so the review can pin the range — but if the user said not to commit, leave it uncommitted and note that in the report.
 - **Containers** — if docker is started for analysis · reproduction, put the slug in the name with `docker run --rm --name <slug>-<purpose>`, or `-p <slug>-<purpose>` for compose, and write the id · image in the report. The slug has to be in the name so they don't get mixed up with the user's containers at cleanup. Put the same line in data briefs too.

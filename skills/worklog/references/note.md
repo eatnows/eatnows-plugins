@@ -7,7 +7,7 @@ The caller (a skill or the user) passes these.
 | `title` title | Required | Title |
 | `summary` what · why | Required | What · Why |
 | `result` result | Required | Result |
-| `outcome` outcome — what got better, before vs after | Optional (default: from the conversation, **Outcome** below) | Impact |
+| `outcome` outcome — what got better, by kind | Optional (default: from the conversation, **Outcome** below) | Impact |
 | `changes` changes — PRs · commits · files | Optional | Changes |
 | `verification` verification — what was run / what could not be run | Optional | Verification |
 | `decisions` decisions and rejected options | Optional | Decisions · Rejected |
@@ -29,7 +29,7 @@ The caller (a skill or the user) passes these.
 
 `status: done` is a **completion-handling call** (a signal that the work is finished and the record is being saved) — write the note as `done` and send it to `archives` (`completion.md`). **If `status` is omitted**, a new note is `active`, and **an existing note (same `key`) keeps its existing `status` and location as they are** (do not turn `done` back into `active`). If `done` arrives again for a note that is already `done` and in `archives`, do not move it; only update its content. Turning `done` back into `active` and taking it out of `archives` is done **only when the user has explicitly stated it was marked complete by mistake** (`completion.md` Reverting). It is not done automatically; a request arriving without such an explicit statement is left unchanged and reported. **Different work** in the same project · domain is not a revert but a new note.
 
-**Outcome.** `result` is what was made; `outcome` is what got better because of it, before vs after, in one or two lines. Give numbers only if actually measured; mark an unmeasured effect as expected (ko `예상`). If the caller passes none, fill it from the conversation without inventing; omit it when there is nothing to say (a typo fix). An update that rewrites a note's content may add it; other notes are not backfilled.
+**Outcome.** `result` is what was made; `outcome` is what got better because of it: one `- <kind>: before → after` line per gain, in the note's `language`. Name the kind to fit the gain (e.g. behavior, speed, size, cost, structure, stability, usability), reusing a name other notes use; write only what applies. Speed, size and cost (money · tokens · time) get numbers only when before and after were both measured under the same conditions, saying briefly how; other numbers must be measured too. Otherwise no number, and an unmeasured effect is marked expected (ko `예상`). Structure is a checkable fact (places to edit 3 → 1), not "cleaner". If the caller passes none, fill it from the conversation without inventing; omit the section when there is nothing to say (a typo fix). An update that rewrites a note's content may add it; other notes are not backfilled.
 
 `prs` is a list of **full PR URLs**. The idempotency search greps by URL or PR number (`pull/<number>`).
 
