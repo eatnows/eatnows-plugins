@@ -7,6 +7,7 @@ The caller (a skill or the user) passes these.
 | `title` title | Required | Title |
 | `summary` what · why | Required | What · Why |
 | `result` result | Required | Result |
+| `outcome` outcome — what got better, before vs after | Optional (**Outcome** below) | Impact |
 | `changes` changes — PRs · commits · files | Optional | Changes |
 | `verification` verification — what was run / what could not be run | Optional | Verification |
 | `decisions` decisions and rejected options | Optional | Decisions · Rejected |
@@ -27,6 +28,8 @@ The caller (a skill or the user) passes these.
 `reviews` items: `round` (1, 2 …), `reviewer` (tool · model), `verdict` (`approve` · `changes` · `comment`), `findings` (summary of the main findings — each finding with its handling `fixed` · `deferred` · `rejected` and the reason), `notCovered` (what the review did not cover).
 
 `status: done` is a **completion-handling call** (a signal that the work is finished and the record is being saved) — write the note as `done` and send it to `archives` (`completion.md`). **If `status` is omitted**, a new note is `active`, and **an existing note (same `key`) keeps its existing `status` and location as they are** (do not turn `done` back into `active`). If `done` arrives again for a note that is already `done` and in `archives`, do not move it; only update its content. Turning `done` back into `active` and taking it out of `archives` is done **only when the user has explicitly stated it was marked complete by mistake** (`completion.md` Reverting). It is not done automatically; a request arriving without such an explicit statement is left unchanged and reported. **Different work** in the same project · domain is not a revert but a new note.
+
+**Outcome.** `result` is what was made; `outcome` is what got better because of it, before vs after, in one or two lines. Give numbers only if actually measured; mark an unmeasured effect as expected (ko `예상`). If the caller passes none, fill it from the conversation without inventing; omit it when there is nothing to say (a typo fix). Existing notes are not backfilled.
 
 `prs` is a list of **full PR URLs**. The idempotency search greps by URL or PR number (`pull/<number>`).
 
@@ -60,6 +63,7 @@ tags: ["<tagPrefix>/done", "<tagPrefix>/<domain>"]
 [[<name>]] · [[<domain>]] ...
 ## What · Why
 ## Result
+## Impact
 ## Changes
 ## Verification
 ## Review
@@ -79,6 +83,7 @@ Section headings and fixed note lines (per `language`). Every heading and fixed 
 |---|---|
 | 무엇을 · 왜 | What · Why |
 | 결과 | Result |
+| 성과 | Impact |
 | 변경 | Changes |
 | 검증 | Verification |
 | 리뷰 (only when `reviews` is present; a subheading per round, or a table) | Review |
